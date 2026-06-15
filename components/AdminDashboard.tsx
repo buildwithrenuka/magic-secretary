@@ -176,7 +176,7 @@ export function AdminDashboard() {
                         <p className="cursor-label text-[10px]">Admin</p>
                         <h1 className="text-xl font-display mt-1">Magic Secretary</h1>
                         <p className="text-xs text-cursor-muted mt-2 leading-relaxed">
-                            Website performance aur user usage monitor karne ke liye login karein.
+                            Sign in to monitor website performance and user activity.
                         </p>
                         {!configured ? (
                             <p className="text-[11px] text-warning mt-4 leading-snug">
@@ -217,7 +217,7 @@ export function AdminDashboard() {
                         <p className="cursor-label text-[10px]">Admin dashboard</p>
                         <h1 className="text-2xl font-display">Usage & performance</h1>
                         <p className="text-xs text-cursor-muted mt-1">
-                            Kitne users ne site use ki, conversions, aur product activity.
+                            Visitors, conversions, and product activity at a glance.
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
