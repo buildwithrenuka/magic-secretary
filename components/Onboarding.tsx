@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, type CSSProperties } from 'react';
+import Link from 'next/link';
 import type { ConnectionStatus } from '@/lib/corsair-init';
 import { copy } from '@/lib/copy';
 import { CursorLogo, GoogleIcon } from '@/components/ui/CursorLogo';
@@ -88,7 +89,16 @@ export function Onboarding({ error: initialError }: Props) {
                                       : O.signIn}
                             </button>
 
-                            <p className="text-xs text-cursor-muted mt-6 leading-relaxed">{O.footnote}</p>
+                            <p className="text-xs text-cursor-muted mt-6 leading-relaxed">
+                                {O.footnote}{' '}
+                                <Link href="/terms" className="underline underline-offset-2 hover:text-cursor-text">
+                                    Terms of Service
+                                </Link>
+                                {' · '}
+                                <Link href="/privacy" className="underline underline-offset-2 hover:text-cursor-text">
+                                    Privacy Policy
+                                </Link>
+                            </p>
                         </>
                     )}
                 </div>

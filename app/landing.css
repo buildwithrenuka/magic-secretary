@@ -1143,6 +1143,156 @@
     margin-top: 2rem;
 }
 
+/* Legal pages */
+.ms-legal-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ms-paper);
+    color: var(--ms-ink);
+}
+
+.ms-legal-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--ms-border-light);
+    background: color-mix(in srgb, var(--ms-paper) 92%, transparent);
+    backdrop-filter: blur(12px);
+}
+
+.ms-legal-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+}
+
+.ms-legal-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    text-decoration: none;
+    color: var(--ms-ink);
+    font-family: var(--font-wordmark), serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
+}
+
+.ms-legal-nav,
+.ms-legal-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+}
+
+.ms-legal-nav a,
+.ms-legal-footer-links a {
+    font-size: 0.8125rem;
+    color: var(--ms-ink-muted);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.ms-legal-nav a:hover,
+.ms-legal-footer-links a:hover {
+    color: var(--ms-ink);
+}
+
+.ms-legal-main {
+    flex: 1;
+    padding: 3rem 0 4rem;
+    max-width: 48rem;
+}
+
+.ms-legal-intro {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--ms-border-light);
+}
+
+.ms-legal-eyebrow {
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ms-ink-muted);
+    margin-bottom: 0.75rem;
+}
+
+.ms-legal-intro h1 {
+    font-family: var(--font-wordmark), serif;
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    line-height: 1.1;
+    margin: 0 0 1rem;
+    letter-spacing: -0.02em;
+}
+
+.ms-legal-lead {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--ms-ink-muted);
+    margin: 0 0 0.75rem;
+}
+
+.ms-legal-updated {
+    font-size: 0.8125rem;
+    color: var(--ms-ink-muted);
+    margin: 0;
+}
+
+.ms-legal-section {
+    margin-bottom: 2rem;
+}
+
+.ms-legal-section h2 {
+    font-family: var(--font-wordmark), serif;
+    font-size: 1.25rem;
+    margin: 0 0 0.75rem;
+    letter-spacing: -0.01em;
+}
+
+.ms-legal-section p {
+    margin: 0 0 0.875rem;
+    line-height: 1.7;
+    color: color-mix(in srgb, var(--ms-ink) 88%, transparent);
+}
+
+.ms-legal-section ul {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+}
+
+.ms-legal-section li {
+    margin-bottom: 0.5rem;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--ms-ink) 88%, transparent);
+}
+
+.ms-legal-footer {
+    border-top: 1px solid var(--ms-border-light);
+    padding: 1.5rem 0 2rem;
+    background: var(--ms-dark);
+    color: rgba(245, 240, 232, 0.55);
+}
+
+.ms-legal-footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.75rem;
+}
+
+.ms-legal-footer-links a {
+    color: rgba(245, 240, 232, 0.65);
+}
+
+.ms-legal-footer-links a:hover {
+    color: #f5f0e8;
+}
+
 /* Scroll reveal — see animations.css */
 
 /* Menu overlay */

@@ -149,6 +149,9 @@ export const copy = {
         footerProduct: 'Product',
         footerBuiltOn: 'Built on',
         footerContact: 'Contact',
+        footerLegal: 'Legal',
+        footerPrivacy: 'Privacy Policy',
+        footerTerms: 'Terms of Service',
         copyright: (year: number) => `© ${year} Magic Secretary`,
         footerTagline: 'Escalation-aware inbox · Built on Corsair',
 
@@ -292,6 +295,7 @@ export const copy = {
         continueCalendar: 'Continue to Calendar',
         redirecting: 'Redirecting…',
         footnote: 'OAuth only. We request minimum scopes required for the product.',
+        legalConsent: 'By continuing, you agree to our Terms of Service and Privacy Policy.',
         connectionError: 'Connection failed. Please try again.',
     },
 

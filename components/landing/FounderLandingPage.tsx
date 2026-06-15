@@ -192,6 +192,17 @@ export function FounderLandingPage() {
 
                 <footer className="ms-footer">
                     <div className="ms-container">
+                        <div className="ms-footer-grid">
+                            <div className="ms-footer-col">
+                                <p className="ms-footer-label">{L.footerLegal}</p>
+                                <Link href="/privacy">{L.footerPrivacy}</Link>
+                                <Link href="/terms">{L.footerTerms}</Link>
+                            </div>
+                            <div className="ms-footer-col">
+                                <p className="ms-footer-label">{L.footerContact}</p>
+                                <a href="mailto:hello@magicsecretary.dev">hello@magicsecretary.dev</a>
+                            </div>
+                        </div>
                         <div className="ms-footer-bottom">
                             <p>{L.copyright(new Date().getFullYear())}</p>
                             <p className="ms-footer-tagline">{L.footerTagline}</p>
