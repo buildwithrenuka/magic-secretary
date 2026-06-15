@@ -1,0 +1,16 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    container_name: corsair-pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: CorsairHackathon@2026
+      POSTGRES_DB: corsairdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - corsair_data:/var/lib/postgresql/data
+
+volumes:
+  corsair_data:

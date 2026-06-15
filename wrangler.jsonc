@@ -1,0 +1,49 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": "worker/index.ts",
+	"name": "magic-secretary",
+	"compatibility_date": "2025-12-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"alias": {
+		"@": "."
+	},
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "magic-secretary"
+		}
+	],
+	"images": {
+		"binding": "IMAGES"
+	},
+	"queues": {
+		"producers": [
+			{
+				"binding": "INBOX_EVENTS_QUEUE",
+				"queue": "magic-secretary-inbox-events"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "magic-secretary-inbox-events",
+				"max_batch_size": 5,
+				"max_batch_timeout": 5
+			}
+		]
+	},
+	"triggers": {
+		"crons": ["0 6 * * *"]
+	}
+	// Create Hyperdrive in Cloudflare dashboard (or: wrangler hyperdrive create magic-secretary-db --connection-string="...")
+	// Then paste the config id below and remove DATABASE_URL from production secrets if you prefer the binding only.
+	// "hyperdrive": [
+	// 	{
+	// 		"binding": "HYPERDRIVE",
+	// 		"id": "<YOUR_HYPERDRIVE_CONFIG_ID>"
+	// 	}
+	// ]
+}

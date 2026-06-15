@@ -1,0 +1,331 @@
+﻿/* ═══════════════════════════════════════════════════════════
+   Magic Secretary — motion system (CSS-only, respects a11y)
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+    --ms-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ms-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ms-duration-fast: 0.2s;
+    --ms-duration: 0.55s;
+    --ms-duration-slow: 0.85s;
+}
+
+@keyframes ms-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ms-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ms-scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes ms-slide-in-right {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes ms-slide-in-left {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes ms-toast-in {
+    from {
+        opacity: 0;
+        transform: translateX(16px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes ms-shimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+}
+
+@keyframes ms-gradient-shift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes ms-pulse-soft {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}
+
+@keyframes ms-glimpse-row {
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* ── Mount / hero entrance ── */
+.ms-enter {
+    opacity: 0;
+    animation: ms-fade-up var(--ms-duration-slow) var(--ms-ease-out) forwards;
+    animation-delay: var(--ms-delay, 0ms);
+}
+
+.ms-enter-fade {
+    opacity: 0;
+    animation: ms-fade-in var(--ms-duration) var(--ms-ease-out) forwards;
+    animation-delay: var(--ms-delay, 0ms);
+}
+
+.ms-enter-scale {
+    opacity: 0;
+    animation: ms-scale-in var(--ms-duration-slow) var(--ms-ease-out) forwards;
+    animation-delay: var(--ms-delay, 0ms);
+}
+
+.ms-enter-right {
+    opacity: 0;
+    animation: ms-slide-in-right var(--ms-duration-slow) var(--ms-ease-out) forwards;
+    animation-delay: var(--ms-delay, 0ms);
+}
+
+/* ── Scroll reveal (IntersectionObserver toggles .ms-reveal-visible) ── */
+.ms-reveal,
+.ms-reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+        opacity 0.75s var(--ms-ease-out),
+        transform 0.75s var(--ms-ease-out);
+    transition-delay: var(--ms-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+.ms-reveal-visible,
+.ms-reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.ms-reveal-fade {
+    transform: none;
+}
+
+.ms-reveal-scale {
+    transform: scale(0.96);
+}
+
+.ms-reveal-scale.ms-reveal-visible {
+    transform: scale(1);
+}
+
+.ms-reveal-left {
+    transform: translateX(-28px);
+}
+
+.ms-reveal-left.ms-reveal-visible {
+    transform: translateX(0);
+}
+
+.ms-reveal-right {
+    transform: translateX(28px);
+}
+
+.ms-reveal-right.ms-reveal-visible {
+    transform: translateX(0);
+}
+
+/* ── App section / panel transitions ── */
+.ms-section-enter {
+    animation: ms-fade-up 0.45s var(--ms-ease-out) both;
+}
+
+.ms-panel-enter {
+    animation: ms-scale-in 0.5s var(--ms-ease-out) both;
+    animation-delay: var(--ms-delay, 0ms);
+}
+
+.ms-list-item {
+    opacity: 0;
+    animation: ms-fade-up 0.4s var(--ms-ease-out) forwards;
+    animation-delay: calc(var(--ms-index, 0) * 45ms + 80ms);
+}
+
+.app-shell-content {
+    animation: ms-fade-in 0.5s var(--ms-ease-out) both;
+}
+
+/* ── Interactive polish ── */
+.ms-hover-lift {
+    transition:
+        transform var(--ms-duration-fast) var(--ms-ease-out),
+        box-shadow var(--ms-duration-fast) var(--ms-ease-out),
+        border-color 0.25s ease;
+}
+
+.ms-hover-lift:hover {
+    transform: translateY(-3px);
+}
+
+.ms-hover-lift:active {
+    transform: translateY(-1px);
+}
+
+.ms-press {
+    transition: transform 0.12s var(--ms-ease-out);
+}
+
+.ms-press:active {
+    transform: scale(0.98);
+}
+
+/* ── Toasts ── */
+.ms-toast-enter {
+    animation: ms-toast-in 0.4s var(--ms-ease-spring) both;
+}
+
+/* ── Hero glimpse rows ── */
+.ls-glimpse-rows li {
+    opacity: 0;
+    animation: ms-glimpse-row 0.55s var(--ms-ease-out) forwards;
+    animation-delay: calc(var(--ms-index, 0) * 90ms + 600ms);
+}
+
+/* ── Stat / priority pulse ── */
+.stat-card-burning .text-burning {
+    animation: ms-pulse-soft 2.5s ease-in-out infinite;
+}
+
+
+/* ── Feature cards lift ── */
+.ms-feature-card,
+.ms-price-card,
+.ms-hover-lift {
+    transition:
+        transform 0.35s var(--ms-ease-out),
+        box-shadow 0.35s var(--ms-ease-out),
+        background 0.3s,
+        border-color 0.3s;
+}
+
+.ms-feature-card:hover,
+.ms-price-card:hover {
+    transform: translateY(-4px);
+}
+
+/* ── Email rows ── */
+.email-row {
+    transition:
+        background 0.18s ease,
+        transform 0.18s var(--ms-ease-out),
+        border-color 0.18s ease;
+}
+
+.email-row:hover {
+    transform: translateX(3px);
+}
+
+.email-row-selected {
+    transition:
+        background 0.2s ease,
+        transform 0.2s var(--ms-ease-out);
+}
+
+/* ── Nav items ── */
+.cursor-nav-item {
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s var(--ms-ease-out),
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.cursor-nav-item:hover {
+    transform: translateX(2px);
+}
+
+.cursor-nav-item-active {
+    transition:
+        background 0.25s ease,
+        transform 0.25s var(--ms-ease-out);
+}
+
+/* ── Panels subtle float on hover (desktop) ── */
+@media (hover: hover) and (min-width: 1024px) {
+    .cursor-panel.ms-hover-lift:hover {
+        box-shadow: var(--cursor-panel-shadow), 0 12px 40px rgba(15, 23, 42, 0.08);
+    }
+}
+
+/* ── Mobile menu ── */
+.ms-menu-overlay {
+    animation: ms-fade-in 0.35s var(--ms-ease-out) both;
+}
+
+.mh-menu-close {
+    animation: ms-fade-in 0.3s var(--ms-ease-out) both;
+}
+
+/* ── Progress bar smooth ── */
+.ms-progress-fill {
+    transition: transform 0.15s linear;
+    transform-origin: left center;
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .ms-reveal,
+    .ms-reveal {
+        opacity: 1;
+        transform: none;
+    }
+
+    .email-row:hover,
+    .cursor-nav-item:hover,
+    .ms-feature-card:hover,
+    .ms-price-card:hover {
+        transform: none;
+    }
+}

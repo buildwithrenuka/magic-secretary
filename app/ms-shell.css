@@ -1,0 +1,582 @@
+﻿/* ═══════════════════════════════════════════════════════════
+   Landing shell — nav, hero, glass, glow
+   Magic Secretary marketing pages
+   ═══════════════════════════════════════════════════════════ */
+
+.mh-page {
+    background: transparent;
+    color: var(--mh-text);
+}
+
+/* ── Nav ── */
+.mh-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 1.25rem 1.5rem;
+    transition: background 0.4s, backdrop-filter 0.4s;
+}
+
+.mh-nav-scrolled {
+    background: var(--ms-nav-scrolled);
+    backdrop-filter: blur(16px);
+}
+
+.mh-nav-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.mh-nav-logo {
+    color: var(--mh-cream);
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    transition: transform 0.25s, opacity 0.25s;
+}
+
+.mh-nav-logo:hover {
+    transform: scale(1.02);
+    opacity: 0.95;
+}
+
+.mh-nav-logo .ms-app-mark {
+    box-shadow: 0 0 20px var(--cursor-mark-glow);
+}
+
+.mh-nav-pill {
+    display: none;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 999px;
+    background: var(--mh-glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--mh-pill-border);
+}
+
+@media (min-width: 900px) {
+    .mh-nav-pill {
+        display: flex;
+    }
+}
+
+.mh-nav-link {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--mh-text-muted);
+    text-decoration: none;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    transition: color 0.2s, background 0.2s;
+}
+
+.mh-nav-link:hover {
+    color: var(--mh-cream);
+    background: var(--cursor-row-selected);
+}
+
+.mh-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.mh-nav-menu-btn {
+    display: inline-flex;
+    padding: 0.5rem 0.875rem;
+    border-radius: 999px;
+    border: 1px solid var(--mh-pill-border);
+    background: var(--mh-glass);
+    color: var(--mh-text);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+@media (min-width: 900px) {
+    .mh-nav-menu-btn {
+        display: none;
+    }
+}
+
+/* ── Buttons ── */
+.mh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.75rem 1.35rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    white-space: nowrap;
+}
+
+.mh-btn:hover {
+    transform: translateY(-1px);
+}
+
+.mh-btn:active {
+    transform: translateY(0) scale(0.98);
+}
+
+.mh-btn-sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.8125rem;
+}
+
+.mh-btn-primary {
+    background: var(--mh-gradient);
+    color: var(--cursor-accent-fg);
+    font-weight: 600;
+    box-shadow: var(--cursor-btn-shadow);
+}
+
+.mh-btn-primary:hover {
+    box-shadow: var(--cursor-btn-shadow-hover);
+}
+
+.mh-btn-outline {
+    background: var(--cursor-btn-outline-bg);
+    backdrop-filter: blur(12px);
+    color: var(--mh-text);
+    font-weight: 600;
+    border: 1px solid var(--cursor-btn-outline-border);
+}
+
+.mh-btn-outline:hover {
+    border-color: var(--mh-gold);
+    background: var(--cursor-btn-outline-hover-bg);
+    color: var(--mh-text);
+}
+
+.mh-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: rgba(4, 10, 20, 0.85);
+    color: var(--cursor-accent-fg);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.mh-btn-primary .mh-btn-icon {
+    background: rgba(4, 10, 20, 0.75);
+}
+
+/* ── Hero ── */
+.mh-hero {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: var(--mh-bg-deep);
+}
+
+/* Hero — autumn lake photograph with poetic overlay */
+.ls-hero-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.ls-hero-scene-inner {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+.ls-hero-photo {
+    object-fit: cover;
+    object-position: center 38%;
+    transform: scale(1.03);
+}
+
+.mh-hero-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--cursor-hero-overlay);
+    pointer-events: none;
+}
+
+.mh-hero-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 6.5rem 1.5rem 5rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    align-items: center;
+}
+
+@media (min-width: 960px) {
+    .mh-hero-content {
+        grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.85fr);
+        gap: 3rem;
+        padding-top: 7rem;
+        padding-bottom: 5.5rem;
+    }
+}
+
+.mh-hero-copy {
+    max-width: 640px;
+}
+
+.mh-brand,
+.mh-hero-sub,
+.mh-nav-link,
+.mh-btn {
+    font-family: var(--font-lato), 'Lato', ui-sans-serif, system-ui, sans-serif;
+}
+
+.mh-brand {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--mh-gold);
+    margin-bottom: 1.25rem;
+    text-shadow: 0 0 28px var(--cursor-glow);
+}
+
+.mh-hero-copy .mh-brand {
+    font-size: 1.0625rem;
+    color: var(--cursor-hero-brand, var(--mh-gold));
+    text-shadow: none;
+}
+
+.mh-hero-title-accent {
+    color: var(--cursor-accent);
+    font-weight: 700;
+}
+
+.mh-hero-copy .mh-hero-title-accent {
+    color: var(--cursor-hero-title-accent, var(--cursor-accent));
+}
+
+.mh-hero-title {
+    font-family: var(--font-noto-serif), 'Noto Serif JP', ui-serif, Georgia, serif;
+    font-size: clamp(2.75rem, 7vw, 4.75rem);
+    font-weight: 700;
+    font-style: normal;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.25rem;
+    color: var(--mh-text);
+    text-shadow: 0 2px 48px rgba(0, 0, 0, 0.55), 0 0 80px var(--cursor-glow);
+}
+
+.mh-hero-copy .mh-hero-title {
+    color: var(--cursor-hero-title, var(--mh-text));
+    text-shadow: var(--cursor-hero-copy-shadow, 0 2px 48px rgba(0, 0, 0, 0.55), 0 0 80px var(--cursor-glow));
+}
+
+.mh-hero-sub {
+    font-size: clamp(0.9375rem, 1.8vw, 1.0625rem);
+    line-height: 1.65;
+    color: var(--mh-text-muted);
+    max-width: 520px;
+    margin-bottom: 2rem;
+    font-style: normal;
+}
+
+.mh-hero-copy .mh-hero-sub {
+    color: var(--cursor-hero-sub, var(--mh-text-muted));
+    text-shadow: none;
+}
+
+/* Poetic inbox glimpse — our product story, not a cloned desktop mock */
+.ls-hero-glimpse {
+    position: relative;
+    padding: 1.35rem 1.5rem 1.5rem;
+    border-radius: var(--cursor-radius-lg);
+    background: var(--cursor-panel-bg);
+    backdrop-filter: blur(28px) saturate(1.35);
+    border: 1px solid var(--cursor-panel-border);
+    box-shadow: var(--cursor-panel-shadow), 0 0 48px var(--cursor-glow);
+    font-family: var(--font-lato), 'Lato', ui-sans-serif, system-ui, sans-serif;
+}
+
+.ls-glimpse-chrome {
+    display: flex;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+}
+
+.ls-glimpse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cursor-avatar-bg);
+    border: 1px solid var(--cursor-avatar-border);
+}
+
+.ls-glimpse-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--mh-gold);
+    margin-bottom: 0.35rem;
+}
+
+.ls-glimpse-queue {
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--mh-text-muted);
+    margin-bottom: 1rem;
+}
+
+.ls-glimpse-rows {
+    list-style: none;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.ls-glimpse-rows li {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    padding: 0.65rem 0.75rem;
+    border-radius: 12px;
+    background: var(--cursor-row-selected);
+    border: 1px solid var(--cursor-feature-card-border);
+    color: var(--mh-text);
+}
+
+.ls-glimpse-agent {
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--mh-cream-dim);
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--cursor-border-subtle);
+}
+
+.ls-glimpse-urgency {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--cursor-accent);
+    margin-top: 0.65rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 10px;
+    background: rgba(214, 59, 74, 0.1);
+    border: 1px solid rgba(214, 59, 74, 0.22);
+    font-weight: 500;
+}
+
+.mh-accent {
+    color: var(--cursor-accent);
+    font-weight: 600;
+}
+
+.mh-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+}
+
+.mh-scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-lato), 'Lato', ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    color: var(--mh-text-muted);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.mh-scroll-hint:hover {
+    color: var(--mh-cream);
+}
+
+.mh-scroll-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1px solid var(--mh-border);
+    background: var(--mh-glass);
+    backdrop-filter: blur(8px);
+    font-size: 0.75rem;
+    animation: mhBounce 2s ease-in-out infinite;
+}
+
+@keyframes mhBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(4px); }
+}
+
+@media (max-width: 640px) {
+    .mh-hero-content {
+        padding-bottom: 4.5rem;
+    }
+
+    .mh-scroll-hint {
+        right: 1.25rem;
+        bottom: 1.25rem;
+    }
+
+    .mh-scroll-hint span:first-child {
+        display: none;
+    }
+}
+
+/* ── Landing sections (below hero) ── */
+.mh-page .ms-section {
+    background: var(--mh-bg);
+    border-top: 1px solid rgba(245, 240, 232, 0.06);
+}
+
+.mh-page .ms-section-cream {
+    background: rgba(245, 240, 232, 0.03);
+    border-color: rgba(245, 240, 232, 0.08);
+}
+
+.mh-page .ms-eyebrow {
+    color: var(--mh-cream-dim);
+}
+
+.mh-page .ms-hero-title-sm,
+.mh-page .text-gradient {
+    background: var(--mh-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.mh-page {
+    --ms-cork: #f5f0e8;
+    --ms-cork-light: #faf6ee;
+    --ms-cork-dark: #e8dcc8;
+    --ms-dark: #0f0c0a;
+    --ms-gradient: var(--mh-gradient);
+    --ms-border: rgba(245, 240, 232, 0.14);
+    --ms-border-light: rgba(255, 255, 255, 0.08);
+}
+
+.mh-page .mh-btn-primary {
+    background: var(--mh-gradient);
+    color: #1a1410;
+    box-shadow: 0 4px 28px rgba(245, 240, 232, 0.3);
+}
+
+.mh-page .ms-progress-fill {
+    background: var(--mh-gradient);
+}
+
+.mh-page .ms-feature-card:hover {
+    background: rgba(245, 240, 232, 0.06);
+    border-color: rgba(245, 240, 232, 0.2);
+}
+
+.mh-page .ms-price-card-featured {
+    border-color: rgba(245, 240, 232, 0.4);
+    background: rgba(245, 240, 232, 0.08);
+    box-shadow: 0 0 60px rgba(245, 240, 232, 0.12);
+}
+
+.mh-page .ms-industry-pill {
+    background: rgba(245, 240, 232, 0.08);
+    border-color: rgba(245, 240, 232, 0.2);
+    color: var(--mh-cream-dim);
+}
+
+.mh-page .ms-cta {
+    background: radial-gradient(ellipse 70% 50% at 50% 100%, rgba(245, 240, 232, 0.12), transparent);
+}
+
+.mh-page .ms-menu-overlay {
+    background: rgba(2, 6, 16, 0.96);
+}
+
+.mh-page .ms-menu-item:hover {
+    color: var(--mh-cream);
+}
+
+.mh-page .app-top-glow,
+.mh-page .app-shell-grain {
+    display: none;
+}
+
+.mh-menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(10, 9, 8, 0.96);
+    backdrop-filter: blur(24px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mh-menu-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: center;
+}
+
+.mh-menu-nav a {
+    font-family: var(--font-lato), 'Lato', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    color: var(--mh-text);
+    text-decoration: none;
+    transition: color 0.25s;
+}
+
+.mh-menu-nav a:hover {
+    color: var(--mh-cream);
+}
+
+.mh-btn-lg {
+    padding: 1rem 1.75rem;
+    font-size: 1rem;
+}
+
+.mh-menu-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: transparent;
+    border: 1px solid var(--mh-border);
+    color: var(--mh-text);
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.w-full {
+    width: 100%;
+}
