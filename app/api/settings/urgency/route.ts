@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchEmails } from '@/lib/gmail-service';
 import { trackUsageEvent } from '@/lib/analytics';
-import { processInboxUrgency } from '@/lib/urgency-actions';
 import { getUrgencySettings, isOooActive, saveUrgencySettings, getAwayModeStatus, isAwayModeToggleOn, patchFromAwayMode } from '@/lib/urgency-settings';
 import { isSmsConfigured } from '@/lib/sms-service';
 
@@ -66,13 +65,16 @@ export async function PATCH(req: NextRequest) {
             (oooTurnedOn || awayTurnedOn || smsTurnedOn || body.processOoo || body.processSms);
 
         if (shouldProcessInbox) {
-            const { emails } = await fetchEmails({
+            // fetchEmails already runs the urgency pass (OOO + P1 SMS) internally and
+            // returns the result. Re-running processInboxUrgency here doubled the work —
+            // 30 emails' triage plus a second round of Twilio calls — which tripped the
+            // Worker CPU limit (Error 1102). Use the urgency it already computed.
+            const result = await fetchEmails({
                 maxResults: 30,
                 demo: body.demo === true,
                 personaId: body.persona === 'all' ? 'all' : undefined,
             });
-            const result = await processInboxUrgency(emails);
-            if (result.oooSent || result.smsSent || result.errors.length) urgency = result;
+            if (result.urgency) urgency = result.urgency;
         }
 
         return NextResponse.json({

@@ -45,7 +45,10 @@ async function fetchMessage(sid: string): Promise<TwilioMessage | null> {
     return (await res.json()) as TwilioMessage;
 }
 
-async function waitForDelivery(sid: string, attempts = 5, delayMs = 1200): Promise<TwilioMessage | null> {
+// Kept deliberately short: when an inbox scan fires several P1 alerts at once, long
+// per-message delivery polling stacks up and trips the Worker CPU limit (Error 1102).
+// Two quick checks still catch immediate trial failures (unverified number, body too long).
+async function waitForDelivery(sid: string, attempts = 2, delayMs = 800): Promise<TwilioMessage | null> {
     for (let i = 0; i < attempts; i++) {
         const msg = await fetchMessage(sid);
         if (!msg?.status) return msg;

@@ -27,7 +27,12 @@ const DEFAULTS: UrgencySettings = {
     smsOnP1: true,
 };
 
-export async function ensureUrgencyTables() {
+// Memoized per isolate: these four DDL statements + the seed row ran on every single
+// urgency lookup (getUrgencySettings, wasOooSent, wasSmsSent…), which an inbox load calls
+// many times — dozens of redundant round-trips. Create once, then reuse.
+let urgencyTablesReady: Promise<void> | null = null;
+
+async function createUrgencyTables(): Promise<void> {
     await db.query(`
         CREATE TABLE IF NOT EXISTS urgency_settings (
             id TEXT PRIMARY KEY DEFAULT 'default',
@@ -63,6 +68,16 @@ export async function ensureUrgencyTables() {
             [DEFAULT_OOO],
         );
     }
+}
+
+export function ensureUrgencyTables(): Promise<void> {
+    if (!urgencyTablesReady) {
+        urgencyTablesReady = createUrgencyTables().catch((err) => {
+            urgencyTablesReady = null;
+            throw err;
+        });
+    }
+    return urgencyTablesReady;
 }
 
 function rowToSettings(row: Record<string, unknown>): UrgencySettings {
@@ -149,11 +164,18 @@ export function defaultAwayReturnDate(): string {
 
 export function patchFromAwayMode(on: boolean, current: UrgencySettings): Partial<UrgencySettings> {
     if (on) {
+        // Reuse the existing return date only if it is still in the future. A stale,
+        // already-expired oooUntil would make away mode inactive the instant it is
+        // switched on (isOooActive => false), so refresh it to a fresh window instead.
+        const futureUntil =
+            current.oooUntil && new Date(current.oooUntil).getTime() > Date.now()
+                ? current.oooUntil
+                : defaultAwayReturnDate();
         return {
             oooEnabled: true,
             smsEnabled: true,
             smsOnP1: true,
-            oooUntil: current.oooUntil ?? defaultAwayReturnDate(),
+            oooUntil: futureUntil,
         };
     }
     return {

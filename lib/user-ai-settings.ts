@@ -7,14 +7,26 @@ export type UserAiSettings = {
     allowEnvFallback: boolean;
 };
 
-export async function ensureUserAiTable() {
-    await db.query(`
+// Created once per isolate rather than on every key lookup (see db.ts for rationale).
+let userAiTableReady: Promise<void> | null = null;
+
+export function ensureUserAiTable(): Promise<void> {
+    if (!userAiTableReady) {
+        userAiTableReady = db
+            .query(`
         CREATE TABLE IF NOT EXISTS user_ai_settings (
             id TEXT PRIMARY KEY DEFAULT 'default',
             openai_key_enc TEXT,
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
-    `);
+    `)
+            .then(() => undefined)
+            .catch((err) => {
+                userAiTableReady = null;
+                throw err;
+            });
+    }
+    return userAiTableReady;
 }
 
 async function loadEncryptedKey(): Promise<string | null> {

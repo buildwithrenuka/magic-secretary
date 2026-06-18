@@ -557,12 +557,12 @@ export function Dashboard({ justConnected, initialPersona }: DashboardProps) {
                     />
                 )}
 
-                {section === 'chat' && <ChatPanel useAgent personaId={effectivePersona} />}
+                {section === 'chat' && <ChatPanel useAgent={false} personaId={effectivePersona} />}
                 </SectionTransition>
             </main>
 
             <aside className="hidden xl:block w-[300px] shrink-0 p-4 pl-0 border-l border-subtle">
-                {section !== 'chat' && <ChatPanel useAgent personaId={effectivePersona} />}
+                {section !== 'chat' && <ChatPanel useAgent={false} personaId={effectivePersona} />}
             </aside>
 
             <DraftPanel

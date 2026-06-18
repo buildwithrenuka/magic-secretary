@@ -45,8 +45,11 @@
 			"id": "2d01d1a0d26c4a25b7bf3852fcbc9a96"
 		}
 	],
+	// "www" is intentionally omitted: its zone has a pre-existing externally-managed
+	// DNS record that blocks Worker custom-domain attach (API error 100117), which
+	// previously failed the whole deploy. To enable www: delete the conflicting
+	// www DNS record in the Cloudflare dashboard, then add it back here.
 	"routes": [
-		{ "pattern": "magicsecretary.online", "custom_domain": true },
-		{ "pattern": "www.magicsecretary.online", "custom_domain": true }
+		{ "pattern": "magicsecretary.online", "custom_domain": true }
 	]
 }

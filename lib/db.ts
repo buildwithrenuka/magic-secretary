@@ -1,8 +1,15 @@
 import { db } from '@/src/server/corsair';
 import type { EmailAnalysis, Priority } from './types';
 
-export async function ensureAnalysisTable() {
-    await db.query(`
+// The schema is created once per isolate, not on every query. Without this memo each
+// getCachedAnalysis/saveAnalysis fired an extra CREATE TABLE round-trip, which dominated
+// inbox-load latency once connections stopped being globally pooled.
+let analysisTableReady: Promise<void> | null = null;
+
+export function ensureAnalysisTable(): Promise<void> {
+    if (!analysisTableReady) {
+        analysisTableReady = db
+            .query(`
         CREATE TABLE IF NOT EXISTS email_analysis (
             message_id TEXT PRIMARY KEY,
             priority TEXT NOT NULL CHECK (priority IN ('P1', 'P2', 'P3')),
@@ -16,7 +23,14 @@ export async function ensureAnalysisTable() {
             calendar_description TEXT,
             analyzed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
-    `);
+    `)
+            .then(() => undefined)
+            .catch((err) => {
+                analysisTableReady = null;
+                throw err;
+            });
+    }
+    return analysisTableReady;
 }
 
 export async function getCachedAnalysis(messageId: string): Promise<EmailAnalysis | null> {
