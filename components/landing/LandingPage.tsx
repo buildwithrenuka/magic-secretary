@@ -376,7 +376,7 @@ export function LandingPage() {
                             </div>
                             <div className="ms-footer-col">
                                 <p className="ms-footer-label">{L.footerContact}</p>
-                                <a href="mailto:hello@magicsecretary.dev">hello@magicsecretary.dev</a>
+                                <a href="mailto:hello@magicsecretary.online">hello@magicsecretary.online</a>
                             </div>
                             <div className="ms-footer-col">
                                 <p className="ms-footer-label">{L.footerLegal}</p>

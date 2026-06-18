@@ -2,6 +2,7 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"main": "worker/index.ts",
 	"name": "magic-secretary",
+	"workers_dev": true,
 	"compatibility_date": "2025-12-01",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"alias": {
@@ -37,13 +38,15 @@
 	},
 	"triggers": {
 		"crons": ["0 6 * * *"]
-	}
-	// Create Hyperdrive in Cloudflare dashboard (or: wrangler hyperdrive create magic-secretary-db --connection-string="...")
-	// Then paste the config id below and remove DATABASE_URL from production secrets if you prefer the binding only.
-	// "hyperdrive": [
-	// 	{
-	// 		"binding": "HYPERDRIVE",
-	// 		"id": "<YOUR_HYPERDRIVE_CONFIG_ID>"
-	// 	}
-	// ]
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "2d01d1a0d26c4a25b7bf3852fcbc9a96"
+		}
+	],
+	"routes": [
+		{ "pattern": "magicsecretary.online", "custom_domain": true },
+		{ "pattern": "www.magicsecretary.online", "custom_domain": true }
+	]
 }

@@ -407,10 +407,90 @@ select.cursor-input {
     border-radius: var(--cursor-radius);
     cursor: pointer;
     appearance: none;
+    color-scheme: dark light;
+    background-color: var(--cursor-bg-elevated);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(245,240,232,0.6)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     padding-right: 2rem;
+}
+
+select.cursor-input option {
+    background-color: var(--cursor-bg-elevated);
+    color: var(--cursor-text);
+}
+
+/* ── Persona profile dropdown (custom — native select options break in dark mode) ── */
+.persona-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-radius: var(--cursor-radius);
+    cursor: pointer;
+}
+
+.persona-select-chevron {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(245,240,232,0.6)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    opacity: 0.75;
+}
+
+.persona-select-menu {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+    border-radius: var(--cursor-radius);
+    border: 1px solid var(--cursor-input-border);
+    background: var(--cursor-bg-elevated);
+    box-shadow: var(--cursor-panel-shadow);
+    max-height: 14rem;
+    overflow-y: auto;
+}
+
+.persona-select-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    border-radius: calc(var(--cursor-radius) - 2px);
+    background: transparent;
+    color: var(--cursor-text);
+    font-family: var(--cursor-ui);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+}
+
+.persona-select-option:hover,
+.persona-select-option:focus-visible {
+    background: var(--cursor-bg-hover);
+    color: var(--cursor-text);
+    outline: none;
+}
+
+.persona-select-option-active {
+    background: var(--cursor-row-selected);
+    color: var(--cursor-accent);
+}
+
+[data-theme='light'] .persona-select-chevron {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(30,27,24,0.65)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+[data-theme='light'] select.cursor-input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(30,27,24,0.65)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* â”€â”€ Nav â”€â”€ */

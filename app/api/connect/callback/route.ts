@@ -11,6 +11,9 @@ function friendlyOAuthError(err: unknown): string {
     if (message.includes('invalid_grant')) {
         return 'The authorization code has expired. Please connect with Google again.';
     }
+    if (message.includes('timeout') && message.includes('connect')) {
+        return 'Database connection timed out. Please try again in a moment.';
+    }
     if (message.includes('malformed')) {
         return 'A redirect error occurred. Restart the application and try again.';
     }
@@ -24,12 +27,12 @@ export async function GET(req: NextRequest) {
 
     if (error) {
         return NextResponse.redirect(
-            appUrl(`/welcome?error=${encodeURIComponent(error === 'access_denied' ? 'Google access was declined' : error)}`),
+            appUrl(`/welcome?error=${encodeURIComponent(error === 'access_denied' ? 'Google access was declined' : error)}`, req),
         );
     }
 
     if (!code || !state) {
-        return NextResponse.redirect(appUrl('/welcome?error=Missing+OAuth+code'));
+        return NextResponse.redirect(appUrl('/welcome?error=Missing+OAuth+code', req));
     }
 
     try {
@@ -38,37 +41,38 @@ export async function GET(req: NextRequest) {
         await processOAuthCallback(corsair, {
             code,
             state,
-            redirectUri: getOAuthRedirectUri(),
+            redirectUri: getOAuthRedirectUri(req),
         });
 
         const status = await getConnectionStatus();
 
         if (status.gmail === 'connected') {
-            const watch = await ensureGmailWatch();
-            if (!watch.ok && watch.error) {
-                console.warn('[oauth callback] Gmail watch:', watch.error);
-            }
+            void ensureGmailWatch().then((watch) => {
+                if (!watch.ok && watch.error) {
+                    console.warn('[oauth callback] Gmail watch:', watch.error);
+                }
+            });
         }
 
         const next = nextPluginToConnect(status);
 
         // Chain Gmail → Calendar automatically (separate Google consent screens).
         if (next) {
-            return NextResponse.redirect(appUrl(`/api/connect/${next}`));
+            return NextResponse.redirect(appUrl(`/api/connect/${next}`, req));
         }
 
         if (status.ready) {
             await trackUsageEvent({ event: 'gmail_connected', path: '/api/connect/callback' }).catch(
                 () => undefined,
             );
-            return NextResponse.redirect(appUrl('/app?connected=1'));
+            return NextResponse.redirect(appUrl('/app?connected=1', req));
         }
 
-        return NextResponse.redirect(appUrl('/welcome?error=Google+connection+was+not+completed'));
+        return NextResponse.redirect(appUrl('/welcome?error=Google+connection+was+not+completed', req));
     } catch (err) {
         console.error('[oauth callback]', err);
         return NextResponse.redirect(
-            appUrl(`/welcome?error=${encodeURIComponent(friendlyOAuthError(err))}`),
+            appUrl(`/welcome?error=${encodeURIComponent(friendlyOAuthError(err))}`, req),
         );
     }
 }

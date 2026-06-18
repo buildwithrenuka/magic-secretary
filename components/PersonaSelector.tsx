@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useId, useRef, useState } from 'react';
 import { PERSONA_LIST } from '@/lib/personas';
 import type { PersonaId } from '@/lib/types';
 import { copy } from '@/lib/copy';
@@ -15,26 +16,82 @@ type Props = {
     onDemoModeChange: (demo: boolean) => void;
 };
 
+const PERSONA_OPTIONS: { value: PersonaFilter; label: string }[] = [
+    ...PERSONA_LIST.map((p) => ({
+        value: p.id as PersonaFilter,
+        label: A.personaLabels[p.id] ?? p.label,
+    })),
+    { value: 'all', label: A.personaAll },
+];
+
 export function PersonaSelector({ persona, demoMode, onPersonaChange, onDemoModeChange }: Props) {
     const activePersona = persona !== 'all' ? PERSONA_LIST.find((p) => p.id === persona) : null;
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const listId = useId();
+    const selectedLabel = PERSONA_OPTIONS.find((o) => o.value === persona)?.label ?? A.personaAll;
+
+    useEffect(() => {
+        if (!open) return;
+        const onPointerDown = (event: MouseEvent) => {
+            if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+        };
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setOpen(false);
+        };
+        document.addEventListener('mousedown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', onPointerDown);
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [open]);
 
     return (
         <div className="space-y-3 font-display">
-            <div>
+            <div ref={rootRef} className="relative">
                 <div className="cursor-label mb-2">{A.personaLens}</div>
-                <select
-                    value={persona}
-                    onChange={(e) => onPersonaChange(e.target.value as PersonaFilter)}
-                    className="cursor-input w-full text-sm py-2.5 font-display"
+                <button
+                    type="button"
+                    id={`${listId}-trigger`}
+                    aria-haspopup="listbox"
+                    aria-expanded={open}
+                    aria-controls={`${listId}-list`}
+                    onClick={() => setOpen((prev) => !prev)}
+                    className="persona-select-trigger cursor-input w-full text-sm py-2.5 font-display text-left"
                 >
-                    {PERSONA_LIST.map((p) => (
-                        <option key={p.id} value={p.id}>
-                            {A.personaLabels[p.id] ?? p.label}
-                        </option>
-                    ))}
-                    <option value="all">{A.personaAll}</option>
-                </select>
-                        {activePersona && (
+                    <span className="truncate">{selectedLabel}</span>
+                    <span className="persona-select-chevron" aria-hidden />
+                </button>
+                {open && (
+                    <ul
+                        id={`${listId}-list`}
+                        role="listbox"
+                        aria-labelledby={`${listId}-trigger`}
+                        className="persona-select-menu"
+                    >
+                        {PERSONA_OPTIONS.map((option) => {
+                            const selected = option.value === persona;
+                            return (
+                                <li key={option.value} role="presentation">
+                                    <button
+                                        type="button"
+                                        role="option"
+                                        aria-selected={selected}
+                                        className={`persona-select-option${selected ? ' persona-select-option-active' : ''}`}
+                                        onClick={() => {
+                                            onPersonaChange(option.value);
+                                            setOpen(false);
+                                        }}
+                                    >
+                                        {option.label}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+                {activePersona && (
                     <p className="text-[11px] text-cursor-muted mt-2 leading-snug italic">
                         {A.personaTaglines[activePersona.id] ?? activePersona.tagline}
                     </p>

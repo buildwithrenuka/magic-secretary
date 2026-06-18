@@ -22,7 +22,7 @@ import openNextWorker from '../.open-next/worker.js';
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from '../.open-next/worker.js';
 
 export default {
-    fetch: openNextWorker.default.fetch,
+    fetch: openNextWorker.fetch,
     async queue(batch: QueueBatch, env: unknown, ctx: unknown) {
         const { processInboxQueueBatch } = await import('../lib/inbox-queue');
         await processInboxQueueBatch(batch, env, ctx);

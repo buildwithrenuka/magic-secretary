@@ -24,8 +24,9 @@ if (-not (Test-Path $envFile)) {
     throw ".env not found. Copy .env.example and fill in values first."
 }
 
+# DATABASE_URL is for local dev only — production uses the HYPERDRIVE binding in wrangler.jsonc.
 $secretKeys = @(
-    "CORSAIR_KEK", "DATABASE_URL", "OPENAI_API_KEY",
+    "CORSAIR_KEK", "OPENAI_API_KEY",
     "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "NEXT_PUBLIC_APP_URL",
     "GMAIL_PUBSUB_TOPIC", "CRON_SECRET", "ADMIN_SECRET",
     "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER",
@@ -58,6 +59,12 @@ if ($bulk.Count -eq 0) {
 
 # 3. Deploy
 Write-Host "`nBuilding and deploying..." -ForegroundColor Cyan
+$dbUrl = ($lines | ForEach-Object {
+    if ($_ -match '^DATABASE_URL=(.*)$') { $Matches[1].Trim().Trim('"').Trim("'") }
+} | Where-Object { $_ } | Select-Object -First 1)
+if ($dbUrl) {
+    $env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = $dbUrl
+}
 npm run deploy
 if ($LASTEXITCODE -ne 0) { throw "deploy failed" }
 

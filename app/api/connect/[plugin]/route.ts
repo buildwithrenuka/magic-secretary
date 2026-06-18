@@ -7,7 +7,7 @@ import { appUrl } from '@/lib/url';
 const VALID_PLUGINS = new Set<string>(['gmail', 'googlecalendar']);
 
 export async function GET(
-    _req: NextRequest,
+    req: NextRequest,
     { params }: { params: Promise<{ plugin: string }> },
 ) {
     const { plugin } = await params;
@@ -30,12 +30,12 @@ export async function GET(
 
         const { url } = await generateOAuthUrl(corsair, plugin as ConnectPlugin, {
             tenantId: DEFAULT_TENANT,
-            redirectUri: getOAuthRedirectUri(),
+            redirectUri: getOAuthRedirectUri(req),
         });
 
         return NextResponse.redirect(url);
     } catch (err) {
         const message = err instanceof Error ? err.message : 'OAuth start failed';
-        return NextResponse.redirect(appUrl(`/welcome?error=${encodeURIComponent(message)}`));
+        return NextResponse.redirect(appUrl(`/welcome?error=${encodeURIComponent(message)}`, req));
     }
 }

@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import { Pool } from 'pg';
 import { createCorsair } from 'corsair';
 import { gmail } from '@corsair-dev/gmail';
@@ -6,6 +5,7 @@ import { googlecalendar } from '@corsair-dev/googlecalendar';
 import { gmailWebhookHooks } from '@/lib/gmail-webhook-hooks';
 import { getDatabaseConnectionString } from '@/lib/database-url';
 import { getAppBaseUrl } from '@/lib/url';
+import type { NextRequest } from 'next/server';
 
 let pool: Pool | undefined;
 
@@ -13,9 +13,15 @@ function getPool(): Pool {
     if (!pool) {
         pool = new Pool({
             connectionString: getDatabaseConnectionString(),
-            max: 5,
+            max: 2,
             connectionTimeoutMillis: 15_000,
-            idleTimeoutMillis: 30_000,
+            idleTimeoutMillis: 10_000,
+        });
+        // Cloudflare Workers hibernate between requests, so idle TCP sockets get
+        // dropped. Without this handler, pg emits an unhandled 'error' event that
+        // crashes the Worker (Error 1101). Swallow it — the next query reconnects.
+        pool.on('error', (err) => {
+            console.warn('[pg pool] idle client error (will reconnect):', err.message);
         });
     }
     return pool;
@@ -29,7 +35,7 @@ export const db: Pool = new Proxy({} as Pool, {
     },
 });
 
-const appUrl = getAppBaseUrl();
+const corsairBaseUrl = getAppBaseUrl();
 
 export const corsair = createCorsair({
     plugins: [gmail({ webhookHooks: gmailWebhookHooks }), googlecalendar()],
@@ -37,13 +43,13 @@ export const corsair = createCorsair({
     kek: process.env.CORSAIR_KEK!,
     multiTenancy: false,
     connect: {
-        baseUrl: `${appUrl}/connect`,
-        redirectUri: `${appUrl}/api/connect/callback`,
+        baseUrl: `${corsairBaseUrl}/connect`,
+        redirectUri: `${corsairBaseUrl}/api/connect/callback`,
     },
 });
 
-export function getOAuthRedirectUri() {
-    return `${appUrl}/api/connect/callback`;
+export function getOAuthRedirectUri(req?: Pick<NextRequest, 'headers'> | { headers: Headers }) {
+    return `${getAppBaseUrl(req)}/api/connect/callback`;
 }
 
 export const DEFAULT_TENANT = 'default';

@@ -1,6 +1,6 @@
 /** Legal copy for Google OAuth verification and public policy pages. */
 
-export const LEGAL_CONTACT_EMAIL = 'hello@magicsecretary.dev';
+export const LEGAL_CONTACT_EMAIL = 'hello@magicsecretary.online';
 
 export type LegalSection = {
     id: string;

@@ -32,6 +32,9 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem('ms-theme');
 export const metadata: Metadata = {
     title: copy.meta.title,
     description: copy.meta.description,
+    verification: {
+        google: 'googlec5f14c0b01878c77',
+    },
     icons: {
         icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
         apple: [{ url: '/apple-icon.svg', type: 'image/svg+xml' }],
