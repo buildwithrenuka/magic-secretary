@@ -1,80 +1,132 @@
-# Magic Secretary
+<div align="center">
 
-**Escalation-aware AI inbox & calendar** — rules-first Gmail triage (P1 / P2 / P3), draft replies, Google Calendar integration, out-of-office auto-replies, and SMS alerts when critical mail lands.
+# ✨ Magic Secretary
 
-Built on [Corsair](https://corsair.dev) for OAuth, encrypted credential storage, and Gmail / Google Calendar APIs.
+### Escalation-aware AI inbox & calendar for people who can't afford to miss the email that matters.
 
-**Production:** https://magicsecretary.online
+Rules-first Gmail triage **(P1 / P2 / P3)** · draft replies · Google Calendar · out-of-office auto-replies · **SMS alerts** when critical mail lands.
 
----
+[![Live](https://img.shields.io/badge/live-magicsecretary.online-6366f1?style=for-the-badge)](https://magicsecretary.online)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js)](https://nextjs.org)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
+[![Corsair](https://img.shields.io/badge/Built%20on-Corsair-0ea5e9?style=for-the-badge)](https://corsair.dev)
 
-## What this app does
+[**Live app**](https://magicsecretary.online) · [Why Corsair](#-why-corsair) · [Quickstart](#-local-development) · [Deploy](#-deploy-to-cloudflare)
 
-- Connects **Gmail** and **Google Calendar** via Google OAuth
-- Prioritizes inbox threads by operational urgency (P1 / P2 / P3)
-- Drafts replies and runs an in-app assistant
-- Sends **SMS alerts** for P1 mail when out-of-office (Twilio)
-- Supports **demo mode** with industry personas (no Google account required)
-- Billing via **Razorpay**; admin analytics dashboard
+</div>
 
 ---
 
-## Why we use Corsair
+## 🚀 What it does
 
-We evaluated building Gmail OAuth, token refresh, encryption, and API wrappers ourselves versus using Corsair. **We chose Corsair** because this POC needed to ship Google integrations quickly without reinventing secure credential plumbing.
+| | Feature |
+|---|---|
+| 📥 | **Connect Gmail + Google Calendar** through a one-click Google OAuth flow |
+| 🚦 | **Urgency triage** — every thread sorted into P1 / P2 / P3 by operational rules first, AI only when needed |
+| ✍️ | **Draft replies & in-app assistant** to clear the inbox faster |
+| 📱 | **SMS alerts** (Twilio) when a P1 email lands while you're out of office |
+| 🎭 | **Demo mode** with industry personas — explore it without a Google account |
+| 💳 | **Billing** via Razorpay + an **admin analytics** dashboard |
 
-### Benefits of Corsair
+---
+
+## 🧭 Why Corsair
+
+We weighed building Gmail OAuth, token refresh, encryption, and API wrappers ourselves against using [Corsair](https://corsair.dev). **We chose Corsair** because this POC needed secure Google integrations *fast* — without reinventing credential plumbing.
+
+<details open>
+<summary><b>✅ Benefits</b></summary>
+
+<br>
 
 | Benefit | How it helps this project |
 |--------|---------------------------|
-| **OAuth out of the box** | `generateOAuthUrl` / `processOAuthCallback` handle the full Gmail + Calendar connect flow — no custom state machine or token exchange code. |
-| **Encrypted token storage** | Refresh tokens and secrets are stored encrypted in Postgres using a KEK (`CORSAIR_KEK`). We don't maintain our own crypto layer for OAuth credentials. |
-| **Plugin model** | `@corsair-dev/gmail` and `@corsair-dev/googlecalendar` expose typed API helpers (`corsair.gmail.api.messages.list`, etc.) instead of raw REST everywhere. |
-| **Webhook support** | Gmail Pub/Sub push is wired through `processWebhook` and `@corsair-dev/gmail` hooks — push notifications without a bespoke verification stack. |
-| **Single Postgres schema** | `setupCorsair` creates integration/account tables (`corsair_accounts`, etc.) so connection status and multi-plugin auth stay consistent. |
-| **Faster POC velocity** | We focused product time on triage rules, urgency SMS, and UI — not on OAuth edge cases (`invalid_grant`, token rotation, scope drift). |
+| **OAuth out of the box** | `generateOAuthUrl` / `processOAuthCallback` handle the full Gmail + Calendar connect flow — no custom state machine or token exchange. |
+| **Encrypted token storage** | Refresh tokens and secrets are stored encrypted in Postgres using a KEK (`CORSAIR_KEK`). No bespoke crypto layer. |
+| **Plugin model** | `@corsair-dev/gmail` and `@corsair-dev/googlecalendar` expose typed helpers (`corsair.gmail.api.messages.list`, …) instead of raw REST. |
+| **Webhook support** | Gmail Pub/Sub push is wired through `processWebhook` + Gmail hooks — push notifications without a custom verification stack. |
+| **Single Postgres schema** | `setupCorsair` creates integration/account tables so connection status and multi-plugin auth stay consistent. |
+| **POC velocity** | We spent product time on triage rules, urgency SMS, and UI — not OAuth edge cases (`invalid_grant`, token rotation, scope drift). |
 
-### Downsides / trade-offs
+</details>
 
-| Downside | Impact on this project |
-|----------|------------------------|
-| **Framework coupling** | Core flows depend on Corsair's APIs and schema. Upgrades or breaking changes in `corsair` / `@corsair-dev/*` require migration work. |
-| **Less control over OAuth UX** | Redirect URLs, state signing, and plugin chaining follow Corsair conventions. Fine for our use case; harder if we need exotic multi-tenant or custom IdP flows. |
-| **Postgres required** | Corsair expects a real database (we use `pg` + Cloudflare Hyperdrive in production). Not a fit for serverless SQLite-only deployments without adaptation. |
-| **Learning curve** | Developers must understand Corsair's plugin model, `setupCorsair`, key managers, and webhook hooks — not just Next.js + Google APIs. |
-| **Young ecosystem** | Fewer Stack Overflow answers and examples than rolling your own `googleapis` + Passport setup. Debugging sometimes means reading Corsair source. |
-| **Bundle / runtime constraints** | Packages like `corsair`, `pg`, and plugins must be marked `serverExternalPackages` in Next.js and tested on Cloudflare Workers (Hyperdrive, `nodejs_compat`). |
+<details>
+<summary><b>⚖️ Trade-offs</b></summary>
 
-### Why we preferred Corsair over alternatives
+<br>
 
-| Alternative | Why we didn't pick it for this POC |
-|-------------|-------------------------------------|
-| **Raw `googleapis` + custom DB** | Full control, but weeks of work on OAuth, encryption, refresh logic, and webhook verification before any product features. |
-| **Nango / Paragon / unified APIs** | Good for many integrations; adds a hosted dependency and cost. Corsair keeps data in our Postgres and fits our self-hosted Cloudflare deployment. |
-| **Firebase / Supabase Auth only** | Solves sign-in, not Gmail API access or encrypted refresh-token storage for server-side mail operations. |
-| **IMAP / app passwords** | Fragile, poor UX, and incompatible with modern Google security policies for a consumer-facing product. |
+| Downside | Impact |
+|----------|--------|
+| **Framework coupling** | Core flows depend on Corsair's APIs/schema; breaking changes require migration work. |
+| **Less control over OAuth UX** | Redirect URLs, state signing, and plugin chaining follow Corsair conventions. |
+| **Postgres required** | Corsair expects a real DB (`pg` + Cloudflare Hyperdrive in prod). Not a fit for SQLite-only serverless without adaptation. |
+| **Learning curve** | Devs must learn the plugin model, `setupCorsair`, key managers, and webhook hooks. |
+| **Young ecosystem** | Fewer examples than rolling your own `googleapis` + Passport; debugging sometimes means reading source. |
+| **Bundle / runtime constraints** | `corsair`, `pg`, and plugins must be `serverExternalPackages` and tested on Workers (Hyperdrive, `nodejs_compat`). |
 
-**Summary:** Corsair traded some flexibility for speed and security defaults. For an inbox product that must hold long-lived Gmail tokens and call Google APIs from a Worker, that trade-off was worth it.
+</details>
+
+<details>
+<summary><b>🆚 Alternatives we passed on</b></summary>
+
+<br>
+
+| Alternative | Why not for this POC |
+|-------------|----------------------|
+| **Raw `googleapis` + custom DB** | Full control, but weeks on OAuth, encryption, refresh, and webhook verification before any features. |
+| **Nango / Paragon / unified APIs** | Great for many integrations, but adds a hosted dependency + cost. Corsair keeps data in our own Postgres. |
+| **Firebase / Supabase Auth only** | Solves sign-in, not Gmail API access or encrypted refresh-token storage for server-side mail ops. |
+| **IMAP / app passwords** | Fragile, poor UX, incompatible with modern Google security policies. |
+
+</details>
+
+> **Summary:** Corsair trades some flexibility for speed and security defaults. For an inbox product holding long-lived Gmail tokens and calling Google APIs from a Worker, that trade-off was worth it.
 
 ---
 
-## Tech stack
+## 🛠️ Tech stack
 
-- **Framework:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS
-- **Integrations:** Corsair + `@corsair-dev/gmail` + `@corsair-dev/googlecalendar`
-- **Database:** PostgreSQL (`pg`); **Cloudflare Hyperdrive** in production
-- **Deploy:** OpenNext + Cloudflare Workers (`wrangler`)
-- **AI:** OpenAI (optional user key or server fallback)
-- **SMS:** Twilio · **Payments:** Razorpay
+| Layer | Choice |
+|-------|--------|
+| **Framework** | Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS |
+| **Integrations** | Corsair + `@corsair-dev/gmail` + `@corsair-dev/googlecalendar` |
+| **Database** | PostgreSQL (`pg`) · **Cloudflare Hyperdrive** in production |
+| **Deploy** | OpenNext + Cloudflare Workers (`wrangler`) |
+| **AI** | OpenAI (optional user key, or server fallback) |
+| **SMS / Payments** | Twilio · Razorpay |
 
 ---
 
-## Project structure
+## 🏗️ Architecture
 
+```mermaid
+flowchart LR
+    U[User] -->|OAuth| C[Corsair]
+    C -->|encrypted tokens| PG[(PostgreSQL)]
+    G[Gmail API] -->|Pub/Sub push| WH[/webhook/]
+    WH --> Q[[Inbox Events Queue]]
+    Q --> T[Triage rules]
+    T -->|AI fallback| AI[OpenAI]
+    T -->|P1 + OOO| SMS[Twilio SMS]
+    T --> DB[(Hyperdrive → Postgres)]
+    subgraph Cloudflare Worker
+        WH
+        Q
+        T
+        CRON[Daily cron 06:00]
+    end
+    CRON -->|renew watch| G
 ```
+
+---
+
+## 📁 Project structure
+
+```text
 app/                    # Next.js routes (pages + API)
   api/connect/          # Google OAuth start + callback
   api/emails/           # Inbox fetch, drafts, bulk actions
+  api/webhook/          # Gmail Pub/Sub push receiver
   privacy/  terms/      # Legal pages (Google verification)
 components/             # UI (Dashboard, landing, onboarding)
 lib/                    # Gmail service, triage, urgency, analytics
@@ -84,38 +136,23 @@ wrangler.jsonc          # Worker config (Hyperdrive, queues, cron)
 scripts/deploy-cloudflare.ps1
 ```
 
-### Logo & branding assets
-
-| Asset | Location |
-|-------|----------|
-| App icon (SVG) | `app/icon.svg` |
-| Apple icon | `app/apple-icon.svg` |
-| Logo component (SVG in code) | `components/ui/LogoMarks.tsx` |
-
+**Branding assets:** app icon `app/icon.svg` · Apple icon `app/apple-icon.svg` · logo component `components/ui/LogoMarks.tsx`.
 For Google OAuth branding, export `app/icon.svg` as a **120×120 PNG** and upload in Google Cloud Console.
 
 ---
 
-## Local development
+## 💻 Local development
 
-### Prerequisites
-
-- Node.js 20+
-- PostgreSQL database
-- Google Cloud OAuth client (Web application)
-
-### Setup
+**Prerequisites:** Node.js 20+ · a PostgreSQL database · a Google Cloud OAuth client (Web application).
 
 ```bash
 npm install
-cp .env.example .env
-# Fill in .env — see variables below
-cp .dev.vars.example .dev.vars   # optional, for wrangler preview
-
+cp .env.example .env          # fill in the variables below
+cp .dev.vars.example .dev.vars  # optional, for wrangler preview
 npm run dev
 ```
 
-Open http://localhost:3000
+Open **http://localhost:3000** 🎉
 
 ### Required environment variables
 
@@ -137,46 +174,52 @@ In [Google Cloud Console](https://console.cloud.google.com/apis/credentials):
 
 ---
 
-## Deploy to Cloudflare
+## ☁️ Deploy to Cloudflare
 
 ```bash
 npx wrangler login
 npm run deploy:cf
 ```
 
-`deploy:cf` uploads secrets from `.env`, sets the Hyperdrive local connection string for the build, and deploys the Worker.
+> `deploy:cf` uploads secrets from `.env`, sets the Hyperdrive local connection string **for the build**, then deploys the Worker.
+> ⚠️ Don't run `npm run deploy` directly on Windows without that var — the build fails with *"no local hyperdrive connection string"*.
 
-### Production checklist
+<details>
+<summary><b>📋 Production checklist</b></summary>
+
+<br>
 
 1. **Hyperdrive** — configured in `wrangler.jsonc` (Postgres proxy for Workers)
 2. **Queue** — `npx wrangler queues create magic-secretary-inbox-events` (first time only)
-3. **Secrets** — `GOOGLE_CLIENT_*`, `CORSAIR_KEK`, `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, etc.
-4. **Google OAuth** — add production redirect URI:
-   ```
-   https://<your-worker-subdomain>.workers.dev/api/connect/callback
-   ```
+3. **Secrets** — `GOOGLE_CLIENT_*`, `CORSAIR_KEK`, `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, …
+4. **Google OAuth** — add production redirect URI: `https://<your-worker-subdomain>.workers.dev/api/connect/callback`
 5. **Legal pages** — Privacy: `/privacy` · Terms: `/terms`
 
-### Custom domain (required for Google OAuth verification)
+</details>
+
+<details>
+<summary><b>🌐 Custom domain (required for Google OAuth verification)</b></summary>
+
+<br>
 
 Google **does not accept** `*.workers.dev` as your homepage — Cloudflare owns that domain, so Search Console verification fails with *"homepage URL is not registered to you"*.
 
 Use your verified domain (`magicsecretary.online`):
 
-1. **Cloudflare Dashboard** → ensure `magicsecretary.online` zone is on your account (nameservers pointed to Cloudflare)
+1. **Cloudflare Dashboard** → ensure the `magicsecretary.online` zone is on your account (nameservers pointed to Cloudflare)
 2. **Workers** → `magic-secretary` → custom domains are defined in `wrangler.jsonc` (`magicsecretary.online` + `www`)
 3. **[Google Search Console](https://search.google.com/search-console)** → add `https://magicsecretary.online` → verify via DNS
 4. **Google Cloud Console** → OAuth consent screen → **Authorized domains** → `magicsecretary.online`
 5. Update **all** OAuth URLs to `https://magicsecretary.online` (see table below)
-6. Set secret and redeploy:
+6. Set the secret and redeploy:
    ```bash
    echo "https://magicsecretary.online" | npx wrangler secret put NEXT_PUBLIC_APP_URL
    npm run deploy:cf
    ```
 
----
+</details>
 
-## Google verification URLs
+### Google verification URLs
 
 | Field | URL |
 |-------|-----|
@@ -189,11 +232,11 @@ Use your verified domain (`magicsecretary.online`):
 
 Also add `https://www.magicsecretary.online` as origin/redirect if you use the `www` subdomain.
 
-**Testing mode (no full verification yet):** keep the app in **Testing**, add test users — sign-in works for listed users without publishing.
+> **Testing mode (no full verification yet):** keep the app in **Testing**, add test users — sign-in works for listed users without publishing.
 
 ---
 
-## Scripts
+## 📜 Scripts
 
 | Command | Description |
 |---------|-------------|
@@ -206,6 +249,11 @@ Also add `https://www.magicsecretary.online` as origin/redirect if you use the `
 
 ---
 
-## License
+## 📄 License
 
-Private POC — see repository owner for terms.
+Private POC — see the repository owner for terms.
+
+<div align="center">
+<br>
+Built with ❤️ on <a href="https://corsair.dev">Corsair</a> · <a href="https://magicsecretary.online">magicsecretary.online</a>
+</div>
