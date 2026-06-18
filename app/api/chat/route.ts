@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { corsair } from '@/src/server/corsair';
 import { chatWithAssistant } from '@/lib/ai';
 import { matchChatFaq } from '@/lib/chat-faq';
+import { tryChatSkill } from '@/lib/chat-skills';
 import { buildChatSystemPrompt, isPersonaId } from '@/lib/personas';
 import { resolveOpenAiApiKey } from '@/lib/user-ai-settings';
 
@@ -59,8 +60,27 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ reply: faq.reply, source: 'faq', intent: faq.intent });
     }
 
+    // Mailbox stats, calendar lookups, and meeting scheduling are answered from real
+    // data with deterministic parsing — no OpenAI key required.
+    try {
+        const skill = await tryChatSkill(message, personaId);
+        if (skill) {
+            return NextResponse.json({ reply: skill.reply, source: skill.source });
+        }
+    } catch (err) {
+        console.warn('[api/chat] skill failed, continuing:', err);
+    }
+
+    const ADD_KEY_MESSAGE =
+        'For more advanced operations — drafting replies, summarising your inbox, scheduling, and multi-step tasks — please add your OpenAI API key in the sidebar → **OpenAI API key**. Product questions here are always answered for free, no key required.';
+
     try {
         const { key } = await resolveOpenAiApiKey();
+
+        // No key configured at all → guide the user to add one instead of erroring.
+        if (!key) {
+            return NextResponse.json({ reply: ADD_KEY_MESSAGE, source: 'needs-key' });
+        }
 
         if (useAgent && key) {
             try {
@@ -83,6 +103,13 @@ export async function POST(req: NextRequest) {
     } catch (err) {
         const errorMsg = err instanceof Error ? err.message : 'Chat failed';
         console.error('[api/chat]', err);
+
+        // A missing/invalid/expired key or exhausted quota shouldn't look like a crash —
+        // tell the user to add a working key (the same guidance as the no-key case).
+        if (/\b(401|api key|api_key|incorrect api key|invalid_api_key|unauthorized|quota|insufficient_quota|429)\b/i.test(errorMsg)) {
+            return NextResponse.json({ reply: ADD_KEY_MESSAGE, source: 'needs-key' });
+        }
+
         return NextResponse.json({ error: errorMsg }, { status: 500 });
     }
 }
