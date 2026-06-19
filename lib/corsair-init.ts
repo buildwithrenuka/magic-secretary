@@ -1,11 +1,16 @@
 import { setupCorsair } from 'corsair/setup';
-import { corsair, DEFAULT_TENANT } from '@/src/server/corsair';
+import { corsair } from '@/src/server/corsair';
+import { requireTenant } from '@/lib/tenant-context';
 import { ensureGmailPubSubTopicConfigured } from '@/lib/gmail-watch';
 
 let ready = false;
 
-/** One-time Corsair DB + Google OAuth app credentials (developer env vars, not user-facing). */
-export async function ensureCorsairReady(tenantId = DEFAULT_TENANT) {
+/**
+ * One-time, tenant-independent setup: registers the shared Google OAuth *app* credentials
+ * (developer env vars) at the integration level. Per-user account tokens are provisioned
+ * later during each session's OAuth callback, so this runs once per isolate.
+ */
+export async function ensureCorsairReady() {
     if (ready) return;
 
     const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -17,7 +22,8 @@ export async function ensureCorsairReady(tenantId = DEFAULT_TENANT) {
         credentials.googlecalendar = { client_id: clientId, client_secret: clientSecret };
     }
 
-    await setupCorsair(corsair, { tenantId, credentials });
+    // Multi-tenant + integration-only credentials → no tenantId (shared app credentials).
+    await setupCorsair(corsair, { credentials });
     await ensureGmailPubSubTopicConfigured().catch((err) => {
         console.warn('[corsair-init] Gmail Pub/Sub topic not configured:', err);
     });
@@ -32,8 +38,8 @@ export type ConnectionStatus = {
     ready: boolean;
 };
 
-export async function getConnectionStatus(tenantId = DEFAULT_TENANT): Promise<ConnectionStatus> {
-    await ensureCorsairReady(tenantId);
+export async function getConnectionStatus(tenantId = requireTenant()): Promise<ConnectionStatus> {
+    await ensureCorsairReady();
 
     const status = await corsair.manage.connectionStatus.get({ tenantId });
 

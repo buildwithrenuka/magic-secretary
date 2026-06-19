@@ -1,5 +1,6 @@
 import { decodePubSubMessage } from '@corsair-dev/gmail';
-import { corsair } from '@/src/server/corsair';
+import { tenantCorsair } from '@/src/server/corsair';
+import { runWithTenant } from '@/lib/tenant-context';
 import { ensureCorsairReady } from '@/lib/corsair-init';
 import { listAddedMessageIds } from '@/lib/gmail-history-api';
 import {
@@ -46,7 +47,7 @@ function mergeUrgency(parts: UrgencyActionResult[]): UrgencyActionResult | undef
 }
 
 async function fetchInboxMetadataMessage(id: string): Promise<EmailItem | null> {
-    const msg = (await corsair.gmail.api.messages.get({
+    const msg = (await tenantCorsair().gmail.api.messages.get({
         id,
         format: 'metadata',
         metadataHeaders: ['Subject', 'From', 'To'],
@@ -60,7 +61,13 @@ async function fetchInboxMetadataMessage(id: string): Promise<EmailItem | null> 
 }
 
 export async function handleGmailWebhookPush(
-    _ctx: unknown,
+    tenantId: string,
+    request: { payload?: { message?: { data?: string } } },
+) {
+    return runWithTenant(tenantId, () => processGmailWebhookPush(request));
+}
+
+async function processGmailWebhookPush(
     request: { payload?: { message?: { data?: string } } },
 ) {
     if (!getGmailPubSubTopic()) return;
@@ -74,7 +81,7 @@ export async function handleGmailWebhookPush(
     const pushHistoryId = push.historyId;
     if (!pushHistoryId) return;
 
-    const gmailKeys = corsair.gmail.keys as {
+    const gmailKeys = tenantCorsair().gmail.keys as {
         get_access_token?: () => Promise<string | null>;
     };
     const accessToken = await gmailKeys.get_access_token?.();

@@ -2,12 +2,23 @@ import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypt
 
 const SALT = 'magic-secretary-user-secrets';
 
+// scryptSync is intentionally CPU-expensive. The KEK and SALT are constant, so the
+// derived key never changes — memoize it per isolate to avoid recomputing on every
+// encrypt/decrypt (doing so per call exhausts the Workers CPU budget → error 1102).
+let cachedKey: Buffer | null = null;
+let cachedKek: string | null = null;
+
 function deriveKey(): Buffer {
     const kek = process.env.CORSAIR_KEK;
     if (!kek) {
         throw new Error('CORSAIR_KEK is required to store your API key securely.');
     }
-    return scryptSync(kek, SALT, 32);
+    if (cachedKey && cachedKek === kek) {
+        return cachedKey;
+    }
+    cachedKey = scryptSync(kek, SALT, 32);
+    cachedKek = kek;
+    return cachedKey;
 }
 
 export function encryptSecret(plain: string): string {

@@ -5,6 +5,7 @@ import { googlecalendar } from '@corsair-dev/googlecalendar';
 import { gmailWebhookHooks } from '@/lib/gmail-webhook-hooks';
 import { getDatabaseConnectionString } from '@/lib/database-url';
 import { getAppBaseUrl } from '@/lib/url';
+import { requireTenant } from '@/lib/tenant-context';
 import type { NextRequest } from 'next/server';
 
 /**
@@ -106,12 +107,25 @@ export const corsair = createCorsair({
     plugins: [gmail({ webhookHooks: gmailWebhookHooks }), googlecalendar()],
     database: db,
     kek: process.env.CORSAIR_KEK!,
-    multiTenancy: false,
+    // Multi-tenant: every browser session is its own tenant, so one user's connected
+    // Gmail/Calendar tokens are never visible to another. Plugin APIs are reached through
+    // `corsair.withTenant(tenantId)` — see `tenantCorsair()` below.
+    multiTenancy: true,
     connect: {
         baseUrl: `${corsairBaseUrl}/connect`,
         redirectUri: `${corsairBaseUrl}/api/connect/callback`,
     },
 });
+
+/**
+ * Tenant-scoped Corsair client for the current request (resolved from the session cookie via
+ * AsyncLocalStorage). Use this for every `gmail.*` / `googlecalendar.*` data call so it reads
+ * the right user's tokens. Integration-level helpers (`corsair.keys`, `corsair.manage`) and
+ * OAuth (`generateOAuthUrl` / `processOAuthCallback`) stay on the root `corsair`.
+ */
+export function tenantCorsair(tenantId?: string) {
+    return corsair.withTenant(tenantId ?? requireTenant());
+}
 
 export function getOAuthRedirectUri(req?: Pick<NextRequest, 'headers'> | { headers: Headers }) {
     return `${getAppBaseUrl(req)}/api/connect/callback`;

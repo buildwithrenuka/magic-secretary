@@ -1,4 +1,4 @@
-import { corsair } from '@/src/server/corsair';
+import { tenantCorsair } from '@/src/server/corsair';
 import { ensureCorsairReady, getConnectionStatus } from '@/lib/corsair-init';
 import type { CalendarEventItem } from './types';
 
@@ -35,7 +35,7 @@ export async function fetchCalendarEvents(): Promise<{
         const in30Days = new Date(startOfToday.getTime() + 30 * 24 * 60 * 60 * 1000);
 
         const result = await withTimeout(
-            corsair.googlecalendar.api.events.getMany({
+            tenantCorsair().googlecalendar.api.events.getMany({
                 calendarId: 'primary',
                 timeMin: startOfToday.toISOString(),
                 timeMax: in30Days.toISOString(),
@@ -90,7 +90,7 @@ export async function createCalendarEvent(params: {
         throw new Error('Google Calendar is not connected. Connect it in Settings first.');
     }
 
-    return corsair.googlecalendar.api.events.create({
+    return tenantCorsair().googlecalendar.api.events.create({
         calendarId: 'primary',
         sendUpdates: 'all',
         event: {
