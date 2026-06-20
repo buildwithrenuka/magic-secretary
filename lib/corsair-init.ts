@@ -38,7 +38,63 @@ const PROVISION_DELAY_MS = 400;
 
 type TenantKeys = {
     get_dek?: () => Promise<string>;
+    issue_new_dek?: () => Promise<string>;
 };
+
+/** Broken shells (dek IS NULL) block setupCorsair and OAuth — remove before reprovisioning. */
+async function removeBrokenAccountShells(tenantId: string) {
+    await db.query(
+        `DELETE FROM corsair_accounts a
+         USING corsair_integrations i
+         WHERE a.integration_id = i.id
+           AND a.tenant_id = $1
+           AND i.name = ANY($2::text[])
+           AND a.dek IS NULL`,
+        [tenantId, CONNECT_PLUGINS],
+    );
+    await db.query(
+        `DELETE FROM corsair_accounts a
+         WHERE a.id IN (
+           SELECT id FROM (
+             SELECT a2.id,
+                    ROW_NUMBER() OVER (
+                      PARTITION BY a2.tenant_id, a2.integration_id
+                      ORDER BY (a2.dek IS NOT NULL) DESC, a2.created_at DESC
+                    ) AS rn
+             FROM corsair_accounts a2
+             JOIN corsair_integrations i ON i.id = a2.integration_id
+             WHERE a2.tenant_id = $1 AND i.name = ANY($2::text[])
+           ) ranked WHERE rn > 1
+         )`,
+        [tenantId, CONNECT_PLUGINS],
+    );
+}
+
+async function issueMissingDeks(tenantId: string) {
+    await runWithTenant(tenantId, async () => {
+        for (const plugin of CONNECT_PLUGINS) {
+            try {
+                const keys =
+                    plugin === 'gmail'
+                        ? (tenantCorsair().gmail.keys as TenantKeys)
+                        : (tenantCorsair().googlecalendar.keys as TenantKeys);
+                if (typeof keys.get_dek === 'function') {
+                    try {
+                        await keys.get_dek();
+                        continue;
+                    } catch {
+                        // account exists but has no DEK yet
+                    }
+                }
+                if (typeof keys.issue_new_dek === 'function') {
+                    await keys.issue_new_dek();
+                }
+            } catch (err) {
+                console.warn(`[corsair-init] issue DEK for ${plugin} failed:`, err);
+            }
+        }
+    });
+}
 
 /** True when every plugin has an account row with an issued DEK (ready for OAuth token storage). */
 async function tenantAccountsReady(tenantId: string): Promise<boolean> {
@@ -70,7 +126,9 @@ async function tenantAccountsReady(tenantId: string): Promise<boolean> {
 export async function ensureTenantAccounts(tenantId: string) {
     await ensureCorsairReady();
     for (let attempt = 0; attempt < PROVISION_ATTEMPTS; attempt++) {
+        await removeBrokenAccountShells(tenantId);
         await setupCorsair(corsair, { tenantId });
+        await issueMissingDeks(tenantId);
         if (await tenantAccountsReady(tenantId)) return;
         await new Promise((r) => setTimeout(r, PROVISION_DELAY_MS * (attempt + 1)));
     }
