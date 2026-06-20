@@ -42,6 +42,14 @@ export async function fetchEmails(options?: {
     try {
         await ensureCorsairReady();
 
+        const status = await getConnectionStatus().catch(() => null);
+        if (status?.gmail !== 'connected') {
+            return {
+                emails: [],
+                error: 'Gmail is not connected for this session. Sign in with Google again from /welcome.',
+            };
+        }
+
         const requested = options?.maxResults ?? MAX_INBOX_FETCH;
         const limit = Math.min(requested, MAX_INBOX_FETCH);
 
@@ -86,6 +94,13 @@ export async function fetchEmails(options?: {
         };
     } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to fetch emails';
+        const authMissing = /auth-missing:gmail|authentication required/i.test(message);
+        if (authMissing) {
+            return {
+                emails: [],
+                error: 'Gmail is not connected for this session. Sign in with Google again from /welcome.',
+            };
+        }
         const status = await getConnectionStatus().catch(() => null);
         if (status?.gmail === 'connected') {
             return { emails: [], error: message };

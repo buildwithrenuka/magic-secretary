@@ -28,6 +28,13 @@ export function getAppBaseUrl(req?: RequestLike): string {
     return 'http://localhost:3000';
 }
 
+/** Canonical public URL for OAuth redirect registration (must match Google Console). */
+export function getCanonicalAppBaseUrl(): string {
+    const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    if (fromEnv) return fromEnv.replace(/\/$/, '');
+    return getAppBaseUrl();
+}
+
 export function appUrl(path: string, req?: RequestLike): string {
     const normalized = path.startsWith('/') ? path : `/${path}`;
     return `${getAppBaseUrl(req)}${normalized}`;

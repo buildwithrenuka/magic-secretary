@@ -25,7 +25,7 @@ function AppGateInner() {
             setLoading(true);
             setLoadError(null);
             try {
-                const res = await fetch('/api/connect/status', { cache: 'no-store' });
+                const res = await fetch('/api/connect/status', { cache: 'no-store', credentials: 'same-origin' });
                 const data = await res.json();
                 if (cancelled) return;
                 if (!res.ok) {

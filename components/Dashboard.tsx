@@ -86,10 +86,16 @@ export function Dashboard({ justConnected, initialPersona }: DashboardProps) {
             localStorage.setItem(DEMO_MODE_STORAGE_KEY, '1');
         } else {
             setPersona(loadStoredPersona());
-            setDemoMode(loadStoredDemoMode());
+            // After OAuth, load the real inbox — not demo data.
+            if (justConnected) {
+                setDemoMode(false);
+                localStorage.setItem(DEMO_MODE_STORAGE_KEY, '0');
+            } else {
+                setDemoMode(loadStoredDemoMode());
+            }
         }
         setPersonaReady(true);
-    }, [initialPersona]);
+    }, [initialPersona, justConnected]);
 
     useEffect(() => {
         if (!personaReady || !demoMode || demoTracked.current) return;
@@ -141,11 +147,19 @@ export function Dashboard({ justConnected, initialPersona }: DashboardProps) {
             if (p) params.set('persona', p);
             if (demo ?? demoMode) params.set('demo', '1');
             const qs = params.toString();
-            const res = await fetch(`/api/emails${qs ? `?${qs}` : ''}`);
+            const useLive = !(demo ?? demoMode);
+            const res = await fetch(`/api/emails${qs ? `?${qs}` : ''}`, { credentials: 'same-origin' });
             const data = await res.json();
+            if (res.status === 401 || data.code === 'no_session') {
+                window.location.href = '/welcome';
+                return;
+            }
             setEmails(data.emails ?? []);
             setStats(data.stats ?? DEFAULT_STATS);
             setConnectionError(data.error);
+            if (useLive && data.error?.includes('not connected')) {
+                window.location.href = '/welcome';
+            }
             notifyUrgency(data.urgency, data.stats?.p1);
         } catch {
             addToast(T.loadEmailsFailed, 'error');

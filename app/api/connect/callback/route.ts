@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { processOAuthCallback } from 'corsair/oauth';
+import { decodeOAuthState, processOAuthCallback } from 'corsair/oauth';
 import { corsair, getOAuthRedirectUri } from '@/src/server/corsair';
 import { trackUsageEvent } from '@/lib/analytics';
 import {
@@ -7,8 +7,9 @@ import {
     ensureTenantAccounts,
     getConnectionStatus,
     nextPluginToConnect,
+    waitForPluginTokens,
+    type ConnectPlugin,
 } from '@/lib/corsair-init';
-import { decodeOAuthState } from 'corsair/oauth';
 import { ensureGmailWatch } from '@/lib/gmail-watch';
 import { runWithTenant } from '@/lib/tenant-context';
 import { setTenantCookie } from '@/lib/session';
@@ -24,6 +25,12 @@ function friendlyOAuthError(err: unknown): string {
     }
     if (message.includes('malformed')) {
         return 'A redirect error occurred. Restart the application and try again.';
+    }
+    if (message.includes('Account not found')) {
+        return 'Google account setup failed. Please try connecting again.';
+    }
+    if (message.includes('Google tokens were not saved')) {
+        return 'Google tokens were not saved. Please try connecting again.';
     }
     return message.slice(0, 200);
 }
@@ -46,6 +53,7 @@ export async function GET(req: NextRequest) {
     try {
         await ensureCorsairReady();
 
+        // Account rows + DEKs must exist before token storage (Hyperdrive can lag on reads).
         const oauthState = decodeOAuthState(state);
         if (oauthState?.tenantId) {
             await ensureTenantAccounts(oauthState.tenantId);
@@ -53,11 +61,19 @@ export async function GET(req: NextRequest) {
 
         // The tenant is decoded from the signed OAuth state — it matches the session that
         // started the connect, so tokens land under this browser's tenant.
-        const { tenantId } = await processOAuthCallback(corsair, {
+        const { tenantId, plugin } = await processOAuthCallback(corsair, {
             code,
             state,
             redirectUri: getOAuthRedirectUri(req),
         });
+
+        // Verify tokens before any further setup — re-running setupCorsair here can
+        // race Hyperdrive read-after-write and cause false "tokens not saved" errors.
+        const tokensSaved = await waitForPluginTokens(tenantId, plugin as ConnectPlugin);
+        if (!tokensSaved) {
+            console.error('[oauth callback] tokens missing after OAuth', { tenantId, plugin });
+            throw new Error('Google tokens were not saved. Please try connecting again.');
+        }
 
         const status = await getConnectionStatus(tenantId);
 

@@ -59,6 +59,31 @@ if ($bulk.Count -eq 0) {
 
 # 3. Deploy
 Write-Host "`nBuilding and deploying..." -ForegroundColor Cyan
+
+# OpenNext deletes .open-next before each build. On Windows, a running `next dev`
+# (or a stale handle) leaves EPERM — stop port 3000 and remove the folder first.
+$on3000 = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
+if ($on3000) {
+    $pids = $on3000.OwningProcess | Sort-Object -Unique
+    Write-Host "Stopping dev server on port 3000 (PID: $($pids -join ', '))..." -ForegroundColor Yellow
+    foreach ($procId in $pids) {
+        Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+    }
+    Start-Sleep -Seconds 2
+}
+
+foreach ($dir in @('.open-next', '.next')) {
+    if (-not (Test-Path $dir)) { continue }
+    Write-Host "Removing $dir ..." -ForegroundColor DarkGray
+    Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
+    if (Test-Path $dir) {
+        cmd /c "rmdir /s /q $dir" 2>$null
+    }
+    if (Test-Path $dir) {
+        throw "Cannot remove $dir (file locked). Close Next.js/dev servers and retry."
+    }
+}
+
 $dbUrl = ($lines | ForEach-Object {
     if ($_ -match '^DATABASE_URL=(.*)$') { $Matches[1].Trim().Trim('"').Trim("'") }
 } | Where-Object { $_ } | Select-Object -First 1)

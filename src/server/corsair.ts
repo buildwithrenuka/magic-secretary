@@ -4,7 +4,7 @@ import { gmail } from '@corsair-dev/gmail';
 import { googlecalendar } from '@corsair-dev/googlecalendar';
 import { gmailWebhookHooks } from '@/lib/gmail-webhook-hooks';
 import { getDatabaseConnectionString } from '@/lib/database-url';
-import { getAppBaseUrl } from '@/lib/url';
+import { getCanonicalAppBaseUrl } from '@/lib/url';
 import { requireTenant } from '@/lib/tenant-context';
 import type { NextRequest } from 'next/server';
 
@@ -101,7 +101,7 @@ export const db: Pool = {
     },
 } as unknown as Pool;
 
-const corsairBaseUrl = getAppBaseUrl();
+const baseUrl = getCanonicalAppBaseUrl();
 
 export const corsair = createCorsair({
     plugins: [gmail({ webhookHooks: gmailWebhookHooks }), googlecalendar()],
@@ -112,8 +112,8 @@ export const corsair = createCorsair({
     // `corsair.withTenant(tenantId)` — see `tenantCorsair()` below.
     multiTenancy: true,
     connect: {
-        baseUrl: `${corsairBaseUrl}/connect`,
-        redirectUri: `${corsairBaseUrl}/api/connect/callback`,
+        baseUrl: `${baseUrl}/connect`,
+        redirectUri: `${baseUrl}/api/connect/callback`,
     },
 });
 
@@ -127,8 +127,9 @@ export function tenantCorsair(tenantId?: string) {
     return corsair.withTenant(tenantId ?? requireTenant());
 }
 
-export function getOAuthRedirectUri(req?: Pick<NextRequest, 'headers'> | { headers: Headers }) {
-    return `${getAppBaseUrl(req)}/api/connect/callback`;
+export function getOAuthRedirectUri(_req?: Pick<NextRequest, 'headers'> | { headers: Headers }) {
+    // Must match createCorsair({ connect: { redirectUri } }) and Google Console exactly.
+    return `${getCanonicalAppBaseUrl()}/api/connect/callback`;
 }
 
 export const DEFAULT_TENANT = 'default';
