@@ -8,15 +8,21 @@ Set-Location $Root
 Write-Host "`n=== Cloudflare deploy: magic-secretary ===`n" -ForegroundColor Cyan
 
 # 1. Auth
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 $whoami = npx wrangler whoami 2>&1 | Out-String
-if ($whoami -match "not authenticated") {
+$whoamiExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($whoamiExit -ne 0 -or $whoami -match "not authenticated") {
     Write-Host "Not logged in to Cloudflare. Opening browser for OAuth..." -ForegroundColor Yellow
     npx wrangler login
     if ($LASTEXITCODE -ne 0) { throw "wrangler login failed" }
 }
 
 Write-Host "Authenticated:" -ForegroundColor Green
-npx wrangler whoami
+$ErrorActionPreference = 'Continue'
+npx wrangler whoami 2>&1 | Out-Host
+$ErrorActionPreference = $prevEap
 
 # 2. Sync secrets from .env (non-empty keys only)
 $envFile = Join-Path $Root ".env"
@@ -51,9 +57,12 @@ if ($bulk.Count -eq 0) {
     $tmp = Join-Path $env:TEMP "magic-secretary-cf-secrets.env"
     $bulk | Set-Content -Path $tmp -Encoding utf8
     Write-Host "Uploading $($bulk.Count) secrets to Cloudflare Workers..." -ForegroundColor Cyan
-    npx wrangler secret bulk $tmp
+    $ErrorActionPreference = 'Continue'
+    npx wrangler secret bulk $tmp 2>&1 | Out-Host
+    $bulkExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
     Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    if ($LASTEXITCODE -ne 0) { throw "wrangler secret bulk failed" }
+    if ($bulkExit -ne 0) { throw "wrangler secret bulk failed" }
     Write-Host "Secrets uploaded." -ForegroundColor Green
 }
 
@@ -90,8 +99,11 @@ $dbUrl = ($lines | ForEach-Object {
 if ($dbUrl) {
     $env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = $dbUrl
 }
-npm run deploy
-if ($LASTEXITCODE -ne 0) { throw "deploy failed" }
+$ErrorActionPreference = 'Continue'
+npm run deploy 2>&1 | Out-Host
+$deployExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($deployExit -ne 0) { throw "deploy failed" }
 
 Write-Host "`n=== Deploy complete ===" -ForegroundColor Green
 Write-Host "Worker URL: https://magic-secretary.<your-subdomain>.workers.dev"
