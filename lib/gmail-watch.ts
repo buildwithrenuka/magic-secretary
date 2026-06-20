@@ -1,6 +1,7 @@
-import { corsair } from '@/src/server/corsair';
+import { corsair, tenantCorsair } from '@/src/server/corsair';
 import { ensureCorsairReady } from '@/lib/corsair-init';
 import { markWatchRenewed, saveHistoryId } from '@/lib/gmail-push-state';
+import { requireTenant } from '@/lib/tenant-context';
 
 export function getGmailPubSubTopic(): string | undefined {
     return process.env.GMAIL_PUBSUB_TOPIC?.trim() || undefined;
@@ -28,7 +29,7 @@ export async function ensureGmailWatch(): Promise<{ ok: boolean; error?: string 
     try {
         await ensureGmailPubSubTopicConfigured();
 
-        const gmailKeys = corsair.gmail.keys as {
+        const gmailKeys = tenantCorsair().gmail.keys as {
             get_access_token?: () => Promise<string | null>;
         };
         const accessToken = await gmailKeys.get_access_token?.();
@@ -54,11 +55,12 @@ export async function ensureGmailWatch(): Promise<{ ok: boolean; error?: string 
             return { ok: false, error: `Gmail watch failed (${res.status}): ${text.slice(0, 200)}` };
         }
 
+        const tenantId = requireTenant();
         const data = (await res.json()) as { historyId?: string };
         if (data.historyId) {
-            await saveHistoryId(data.historyId);
+            await saveHistoryId(data.historyId, tenantId);
         }
-        await markWatchRenewed();
+        await markWatchRenewed(tenantId);
 
         return { ok: true };
     } catch (err) {

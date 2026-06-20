@@ -1,7 +1,7 @@
-import { corsair } from '@/src/server/corsair';
+import { tenantCorsair } from '@/src/server/corsair';
 import { ensureCorsairReady, getConnectionStatus } from '@/lib/corsair-init';
 import { normalizeGmailMessage, type GmailMessageLike } from './email-utils';
-import { getCachedAnalysis } from './db';
+import { getCachedAnalyses, getCachedAnalysis } from './db';
 import { getDemoEmailById, getDemoEmails, isDemoEmailId } from './demo-emails';
 import { isPersonaId, type PersonaId } from './personas';
 import { prepareDemoSmsRetries, processInboxUrgency, runUrgencyActions } from './urgency-actions';
@@ -23,6 +23,12 @@ function resolvePersonaForEmail(email: EmailItem, personaId?: PersonaId | null):
     return 'startup-founder';
 }
 
+// Each inbox load makes ~1 subrequest per email (Gmail messages.get) plus a few shared
+// ones. On the Workers Paid plan a single invocation may make up to 1000 subrequests, so
+// we can comfortably fetch a full page. The cap stays as a guardrail against a runaway
+// request rather than a Free-plan workaround.
+const MAX_INBOX_FETCH = 25;
+
 export async function fetchEmails(options?: {
     q?: string;
     maxResults?: number;
@@ -30,42 +36,48 @@ export async function fetchEmails(options?: {
     demo?: boolean;
 }): Promise<{ emails: EmailItem[]; error?: string; demoMode?: boolean; urgency?: import('./types').UrgencyActionResult }> {
     if (options?.demo) {
-        return loadDemoInbox(options.personaId);
+        return loadDemoInbox(options?.personaId);
     }
 
     try {
         await ensureCorsairReady();
 
+        const requested = options?.maxResults ?? MAX_INBOX_FETCH;
+        const limit = Math.min(requested, MAX_INBOX_FETCH);
+
         const listResult = await withTimeout(
-            corsair.gmail.api.messages.list({
+            tenantCorsair().gmail.api.messages.list({
                 userId: 'me',
-                maxResults: options?.maxResults ?? 20,
+                maxResults: limit,
                 q: options?.q ?? 'in:inbox',
             }),
             25000,
         );
 
-        const messageIds = listResult.messages?.map((m) => m.id).filter(Boolean) as string[] ?? [];
+        const messageIds = (listResult.messages?.map((m) => m.id).filter(Boolean) as string[] ?? [])
+            .slice(0, limit);
+
+        // One batched DB read for all cached analyses instead of one per email.
+        const analysisMap = await getCachedAnalyses(messageIds);
 
         const emails: EmailItem[] = await Promise.all(
             messageIds.map(async (id) => {
                 try {
-                    const msg = await corsair.gmail.api.messages.get({
+                    const msg = await tenantCorsair().gmail.api.messages.get({
                         id,
                         format: 'full',
                     }) as GmailMessageLike;
 
                     const normalized = normalizeGmailMessage(msg);
-                    const analysis = await getCachedAnalysis(id);
-
-                    return { ...normalized, analysis: analysis ?? undefined };
+                    return { ...normalized, analysis: analysisMap.get(id) ?? undefined };
                 } catch {
                     return null;
                 }
             }),
         ).then((results) => results.filter(Boolean) as EmailItem[]);
 
-        let enriched = await triageInboxBatch(emails);
+        // Cache state is already resolved above, so skip the per-email cache lookup.
+        let enriched = await triageInboxBatch(emails, undefined, { skipCacheLookup: true });
         const urgency = await processInboxUrgency(enriched);
 
         return {
@@ -105,7 +117,7 @@ export async function fetchEmailById(id: string): Promise<EmailItem | null> {
     try {
         await ensureCorsairReady();
 
-        const msg = await corsair.gmail.api.messages.get({
+        const msg = await tenantCorsair().gmail.api.messages.get({
             id,
             format: 'full',
         }) as GmailMessageLike;
@@ -173,14 +185,14 @@ export async function bulkModifyEmails(
     };
 
     if (action === 'trash') {
-        await Promise.all(realIds.map((id) => corsair.gmail.api.messages.trash({ id })));
+        await Promise.all(realIds.map((id) => tenantCorsair().gmail.api.messages.trash({ id })));
         return;
     }
 
     const mods = modifyMap[action];
     if (realIds.length === 1) {
-        await corsair.gmail.api.messages.modify({ id: realIds[0], ...mods });
+        await tenantCorsair().gmail.api.messages.modify({ id: realIds[0], ...mods });
     } else {
-        await corsair.gmail.api.messages.batchModify({ ids: realIds, ...mods });
+        await tenantCorsair().gmail.api.messages.batchModify({ ids: realIds, ...mods });
     }
 }

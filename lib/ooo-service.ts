@@ -1,4 +1,4 @@
-import { corsair } from '@/src/server/corsair';
+import { tenantCorsair } from '@/src/server/corsair';
 import { ensureCorsairReady, getConnectionStatus } from '@/lib/corsair-init';
 import { buildRawEmail } from '@/lib/email-utils';
 import { isDemoEmailId } from '@/lib/demo-emails';
@@ -33,7 +33,7 @@ export async function sendOooReply(email: EmailItem, message: string): Promise<O
             inReplyTo: email.id,
         });
 
-        await corsair.gmail.api.messages.send({
+        await tenantCorsair().gmail.api.messages.send({
             raw,
             threadId: email.threadId,
         });

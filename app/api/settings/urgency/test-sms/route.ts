@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getUrgencySettings, saveUrgencySettings } from '@/lib/urgency-settings';
 import { isSmsConfigured } from '@/lib/sms-service';
 import { discoverTwilioFromNumber, sendTestSms } from '@/lib/sms-test';
+import { withTenantSession } from '@/lib/session';
 
 export async function POST(req: NextRequest) {
+    return withTenantSession(req, async () => {
     try {
         const body = await req.json().catch(() => ({}));
         const settings = await getUrgencySettings();
@@ -37,10 +39,12 @@ export async function POST(req: NextRequest) {
         const message = err instanceof Error ? err.message : 'Test SMS failed';
         return NextResponse.json({ error: message }, { status: 500 });
     }
+    });
 }
 
 /** Save phone + enable SMS in one step for setup */
 export async function PUT(req: NextRequest) {
+    return withTenantSession(req, async () => {
     try {
         const body = await req.json();
         const phone = String(body.phone ?? '').trim();
@@ -57,4 +61,5 @@ export async function PUT(req: NextRequest) {
         const message = err instanceof Error ? err.message : 'Failed to save phone';
         return NextResponse.json({ error: message }, { status: 500 });
     }
+    });
 }

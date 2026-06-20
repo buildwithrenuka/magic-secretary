@@ -1,4 +1,5 @@
-import { db, DEFAULT_TENANT } from '@/src/server/corsair';
+import { db } from '@/src/server/corsair';
+import { requireTenant } from '@/lib/tenant-context';
 
 export async function ensureGmailPushTables() {
     await db.query(`
@@ -19,7 +20,7 @@ export async function ensureGmailPushTables() {
     `).catch(() => undefined);
 }
 
-export async function getStoredHistoryId(tenantId = DEFAULT_TENANT): Promise<string | null> {
+export async function getStoredHistoryId(tenantId = requireTenant()): Promise<string | null> {
     await ensureGmailPushTables();
     const result = await db.query(
         `SELECT history_id FROM gmail_push_state WHERE tenant_id = $1`,
@@ -29,7 +30,7 @@ export async function getStoredHistoryId(tenantId = DEFAULT_TENANT): Promise<str
     return row?.history_id ?? null;
 }
 
-export async function saveHistoryId(historyId: string, tenantId = DEFAULT_TENANT) {
+export async function saveHistoryId(historyId: string, tenantId = requireTenant()) {
     await ensureGmailPushTables();
     await db.query(
         `INSERT INTO gmail_push_state (tenant_id, history_id, updated_at)
@@ -50,7 +51,7 @@ export async function filterUnseenMessageIds(ids: string[]): Promise<string[]> {
     return ids.filter((id) => !seen.has(id));
 }
 
-export async function markWatchRenewed(tenantId = DEFAULT_TENANT) {
+export async function markWatchRenewed(tenantId = requireTenant()) {
     await ensureGmailPushTables();
     await db.query(
         `UPDATE gmail_push_state SET watch_renewed_at = NOW(), updated_at = NOW() WHERE tenant_id = $1`,

@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { bulkModifyEmails, analyzeEmailById } from '@/lib/gmail-service';
 import type { BulkAction } from '@/lib/types';
 import { isPersonaId } from '@/lib/personas';
+import { withTenantSession } from '@/lib/session';
 
 export async function POST(req: NextRequest) {
+    return withTenantSession(req, async () => {
     const body = await req.json();
     const { ids, action, persona: personaParam } = body as {
         ids: string[];
@@ -28,4 +30,5 @@ export async function POST(req: NextRequest) {
 
     await bulkModifyEmails(ids, action);
     return NextResponse.json({ success: true });
+    });
 }

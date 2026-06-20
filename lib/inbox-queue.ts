@@ -1,7 +1,9 @@
 import { handleGmailWebhookPush } from '@/lib/gmail-push-handler';
+import { DEFAULT_TENANT } from '@/src/server/corsair';
 
 export type GmailPushQueueMessage = {
     encoded: string;
+    tenantId?: string;
 };
 
 type QueueMessage = {
@@ -28,17 +30,21 @@ function getInboxQueue(): { send: (body: GmailPushQueueMessage) => Promise<void>
 }
 
 /** Fast webhook path: enqueue push payload or process inline when no queue binding (local dev). */
-export async function enqueueGmailPush(request: { payload?: { message?: { data?: string } } }) {
+export async function enqueueGmailPush(
+    request: { payload?: { message?: { data?: string } } },
+    tenantId?: string,
+) {
     const encoded = request.payload?.message?.data;
     if (!encoded) return;
 
+    const tenant = tenantId ?? DEFAULT_TENANT;
     const queue = getInboxQueue();
     if (queue) {
-        await queue.send({ encoded });
+        await queue.send({ encoded, tenantId: tenant });
         return;
     }
 
-    await handleGmailWebhookPush(null, request);
+    await handleGmailWebhookPush(tenant, request);
 }
 
 export async function processInboxQueueBatch(
@@ -48,7 +54,7 @@ export async function processInboxQueueBatch(
 ) {
     for (const message of batch.messages) {
         try {
-            await handleGmailWebhookPush(null, {
+            await handleGmailWebhookPush(message.body.tenantId ?? DEFAULT_TENANT, {
                 payload: { message: { data: message.body.encoded } },
             });
             message.ack();
