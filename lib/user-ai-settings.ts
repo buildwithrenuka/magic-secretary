@@ -1,5 +1,4 @@
 import { db } from '@/src/server/corsair';
-import { requireTenant } from '@/lib/tenant-context';
 import { decryptSecret, encryptSecret, maskApiKey } from './crypto';
 
 export type UserAiSettings = {
@@ -30,35 +29,16 @@ export function ensureUserAiTable(): Promise<void> {
     return userAiTableReady;
 }
 
-// Per-isolate cache of the decrypted key so a batch of emails doesn't repeat the
-// DB lookup + AES decrypt for every message. Keyed by tenant so one session's key is
-// never served to another. Invalidated on save/clear; a short TTL bounds staleness.
-const KEY_CACHE_TTL_MS = 60_000;
-const keyCache = new Map<string, { value: string | null; expiresAt: number }>();
-
-function invalidateKeyCache(tenantId: string): void {
-    keyCache.delete(tenantId);
-}
-
 async function loadEncryptedKey(): Promise<string | null> {
-    const tenantId = requireTenant();
-    const cached = keyCache.get(tenantId);
-    if (cached && cached.expiresAt > Date.now()) {
-        return cached.value;
-    }
     await ensureUserAiTable();
-    const result = await db.query(`SELECT openai_key_enc FROM user_ai_settings WHERE id = $1`, [tenantId]);
+    const result = await db.query(`SELECT openai_key_enc FROM user_ai_settings WHERE id = 'default'`);
     const enc = result.rows[0]?.openai_key_enc;
-    let value: string | null = null;
-    if (enc) {
-        try {
-            value = decryptSecret(String(enc));
-        } catch {
-            value = null;
-        }
+    if (!enc) return null;
+    try {
+        return decryptSecret(String(enc));
+    } catch {
+        return null;
     }
-    keyCache.set(tenantId, { value, expiresAt: Date.now() + KEY_CACHE_TTL_MS });
-    return value;
 }
 
 export async function getUserOpenAiKey(): Promise<string | null> {
@@ -79,24 +59,20 @@ export async function saveUserOpenAiKey(apiKey: string): Promise<UserAiSettings>
     if (!trimmed.startsWith('sk-')) {
         throw new Error('OpenAI API keys usually start with sk-');
     }
-    const tenantId = requireTenant();
     await ensureUserAiTable();
     const enc = encryptSecret(trimmed);
     await db.query(
         `INSERT INTO user_ai_settings (id, openai_key_enc, updated_at)
-         VALUES ($1, $2, NOW())
+         VALUES ('default', $1, NOW())
          ON CONFLICT (id) DO UPDATE SET openai_key_enc = EXCLUDED.openai_key_enc, updated_at = NOW()`,
-        [tenantId, enc],
+        [enc],
     );
-    invalidateKeyCache(tenantId);
     return getUserAiSettings();
 }
 
 export async function clearUserOpenAiKey(): Promise<UserAiSettings> {
-    const tenantId = requireTenant();
     await ensureUserAiTable();
-    await db.query(`UPDATE user_ai_settings SET openai_key_enc = NULL, updated_at = NOW() WHERE id = $1`, [tenantId]);
-    invalidateKeyCache(tenantId);
+    await db.query(`UPDATE user_ai_settings SET openai_key_enc = NULL, updated_at = NOW() WHERE id = 'default'`);
     return getUserAiSettings();
 }
 

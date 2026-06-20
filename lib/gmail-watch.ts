@@ -1,4 +1,4 @@
-import { corsair, tenantCorsair } from '@/src/server/corsair';
+import { corsair } from '@/src/server/corsair';
 import { ensureCorsairReady } from '@/lib/corsair-init';
 import { markWatchRenewed, saveHistoryId } from '@/lib/gmail-push-state';
 
@@ -28,7 +28,7 @@ export async function ensureGmailWatch(): Promise<{ ok: boolean; error?: string 
     try {
         await ensureGmailPubSubTopicConfigured();
 
-        const gmailKeys = tenantCorsair().gmail.keys as {
+        const gmailKeys = corsair.gmail.keys as {
             get_access_token?: () => Promise<string | null>;
         };
         const accessToken = await gmailKeys.get_access_token?.();

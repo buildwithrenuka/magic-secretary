@@ -4,8 +4,6 @@ import { corsair, getOAuthRedirectUri } from '@/src/server/corsair';
 import { trackUsageEvent } from '@/lib/analytics';
 import { ensureCorsairReady, getConnectionStatus, nextPluginToConnect } from '@/lib/corsair-init';
 import { ensureGmailWatch } from '@/lib/gmail-watch';
-import { runWithTenant } from '@/lib/tenant-context';
-import { setTenantCookie } from '@/lib/session';
 import { appUrl } from '@/lib/url';
 
 function friendlyOAuthError(err: unknown): string {
@@ -40,24 +38,16 @@ export async function GET(req: NextRequest) {
     try {
         await ensureCorsairReady();
 
-        // The tenant is decoded from the signed OAuth state — it matches the session that
-        // started the connect, so tokens land under this browser's tenant.
-        const { tenantId } = await processOAuthCallback(corsair, {
+        await processOAuthCallback(corsair, {
             code,
             state,
             redirectUri: getOAuthRedirectUri(req),
         });
 
-        const status = await getConnectionStatus(tenantId);
-
-        const redirectWithSession = (path: string) => {
-            const res = NextResponse.redirect(appUrl(path, req));
-            setTenantCookie(res, tenantId);
-            return res;
-        };
+        const status = await getConnectionStatus();
 
         if (status.gmail === 'connected') {
-            void runWithTenant(tenantId, () => ensureGmailWatch()).then((watch) => {
+            void ensureGmailWatch().then((watch) => {
                 if (!watch.ok && watch.error) {
                     console.warn('[oauth callback] Gmail watch:', watch.error);
                 }
@@ -68,17 +58,17 @@ export async function GET(req: NextRequest) {
 
         // Chain Gmail → Calendar automatically (separate Google consent screens).
         if (next) {
-            return redirectWithSession(`/api/connect/${next}`);
+            return NextResponse.redirect(appUrl(`/api/connect/${next}`, req));
         }
 
         if (status.ready) {
             await trackUsageEvent({ event: 'gmail_connected', path: '/api/connect/callback' }).catch(
                 () => undefined,
             );
-            return redirectWithSession('/app?connected=1');
+            return NextResponse.redirect(appUrl('/app?connected=1', req));
         }
 
-        return redirectWithSession('/welcome?error=Google+connection+was+not+completed');
+        return NextResponse.redirect(appUrl('/welcome?error=Google+connection+was+not+completed', req));
     } catch (err) {
         console.error('[oauth callback]', err);
         return NextResponse.redirect(

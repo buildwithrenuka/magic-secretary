@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { tenantCorsair } from '@/src/server/corsair';
-import { withTenantSession } from '@/lib/session';
+import { corsair } from '@/src/server/corsair';
 import { chatWithAssistant } from '@/lib/ai';
 import { matchChatFaq } from '@/lib/chat-faq';
 import { tryChatSkill } from '@/lib/chat-skills';
@@ -23,7 +22,7 @@ async function runAgent(
     const { Agent, run, tool } = await import('@openai/agents');
 
     const provider = new OpenAIAgentsProvider();
-    const tools = provider.build({ corsair: tenantCorsair(), tool });
+    const tools = provider.build({ corsair, tool });
 
     const agent = new Agent({
         name: 'magic-secretary',
@@ -43,7 +42,6 @@ When sending emails or creating calendar invitations, confirm what you have acco
 }
 
 export async function POST(req: NextRequest) {
-    return withTenantSession(req, async () => {
     const body = await req.json();
     const { message, history, useAgent, persona: personaParam } = body as {
         message: string;
@@ -114,5 +112,4 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({ error: errorMsg }, { status: 500 });
     }
-    });
 }

@@ -16,8 +16,7 @@ export const gmailWebhookHooks = {
     messageChanged: {
         before: async (ctx: GmailContext, request: WebhookRequest<GmailPushPayload>) => {
             try {
-                const tenantId = (ctx as { tenantId?: string }).tenantId;
-                await enqueueGmailPush(request, tenantId);
+                await enqueueGmailPush(request);
             } catch (err) {
                 console.error('[gmail-webhook]', err);
             }

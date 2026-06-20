@@ -26,23 +26,14 @@ function manualNoKeyAnalysis(messageId: string, subject: string): EmailAnalysis 
     };
 }
 
-export type TriageOptions = {
-    // When the caller has already resolved the cache (e.g. via a batch lookup),
-    // skip the per-email DB round-trip to stay under the Workers subrequest limit.
-    skipCacheLookup?: boolean;
-};
-
 export async function triageEmail(
     email: EmailItem,
     personaId?: PersonaId | null,
     mode: TriageMode = 'manual',
-    opts?: TriageOptions,
 ): Promise<TriageOutcome> {
-    if (!opts?.skipCacheLookup) {
-        const cached = await getCachedAnalysis(email.id);
-        if (cached) {
-            return { analysis: cached, usedAi: cached.triageSource === 'ai' };
-        }
+    const cached = await getCachedAnalysis(email.id);
+    if (cached) {
+        return { analysis: cached, usedAi: cached.triageSource === 'ai' };
     }
 
     const rule = triageWithRules(email);
@@ -80,15 +71,11 @@ export async function triageEmail(
     return { analysis: withMeta, usedAi: true };
 }
 
-export async function triageInboxBatch(
-    emails: EmailItem[],
-    personaId?: PersonaId | null,
-    opts?: TriageOptions,
-): Promise<EmailItem[]> {
+export async function triageInboxBatch(emails: EmailItem[], personaId?: PersonaId | null): Promise<EmailItem[]> {
     return Promise.all(
         emails.map(async (email) => {
             if (email.analysis) return email;
-            const { analysis } = await triageEmail(email, personaId, 'inbox', opts);
+            const { analysis } = await triageEmail(email, personaId, 'inbox');
             return analysis ? { ...email, analysis } : email;
         }),
     );

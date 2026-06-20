@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateOAuthUrl } from 'corsair/oauth';
-import { corsair, getOAuthRedirectUri } from '@/src/server/corsair';
+import { corsair, getOAuthRedirectUri, DEFAULT_TENANT } from '@/src/server/corsair';
 import { ensureCorsairReady, type ConnectPlugin } from '@/lib/corsair-init';
-import { getOrCreateTenant, setTenantCookie } from '@/lib/session';
 import { appUrl } from '@/lib/url';
 
 const VALID_PLUGINS = new Set<string>(['gmail', 'googlecalendar']);
@@ -29,19 +28,12 @@ export async function GET(
             );
         }
 
-        // The session tenant identifies this browser; it is baked into the signed OAuth
-        // state so the callback stores the tokens under this same tenant, and persisted as
-        // a cookie so later requests read the right user's mailbox.
-        const { tenantId } = getOrCreateTenant(req);
-
         const { url } = await generateOAuthUrl(corsair, plugin as ConnectPlugin, {
-            tenantId,
+            tenantId: DEFAULT_TENANT,
             redirectUri: getOAuthRedirectUri(req),
         });
 
-        const res = NextResponse.redirect(url);
-        setTenantCookie(res, tenantId);
-        return res;
+        return NextResponse.redirect(url);
     } catch (err) {
         const message = err instanceof Error ? err.message : 'OAuth start failed';
         return NextResponse.redirect(appUrl(`/welcome?error=${encodeURIComponent(message)}`, req));

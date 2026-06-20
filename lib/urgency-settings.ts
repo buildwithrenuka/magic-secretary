@@ -1,5 +1,4 @@
 import { db } from '@/src/server/corsair';
-import { requireTenant } from '@/lib/tenant-context';
 
 export type UrgencySettings = {
     oooEnabled: boolean;
@@ -62,8 +61,13 @@ async function createUrgencyTables(): Promise<void> {
     await db.query(`
         ALTER TABLE sms_alerts ADD COLUMN IF NOT EXISTS simulated BOOLEAN NOT NULL DEFAULT FALSE
     `).catch(() => undefined);
-    // Per-tenant settings rows are created lazily on first save (keyed by the session
-    // tenant id), so there is no shared 'default' row to seed.
+    const existing = await db.query(`SELECT id FROM urgency_settings WHERE id = 'default'`);
+    if (!existing.rows.length) {
+        await db.query(
+            `INSERT INTO urgency_settings (id, ooo_message) VALUES ('default', $1)`,
+            [DEFAULT_OOO],
+        );
+    }
 }
 
 export function ensureUrgencyTables(): Promise<void> {
@@ -89,13 +93,12 @@ function rowToSettings(row: Record<string, unknown>): UrgencySettings {
 
 export async function getUrgencySettings(): Promise<UrgencySettings> {
     await ensureUrgencyTables();
-    const result = await db.query(`SELECT * FROM urgency_settings WHERE id = $1`, [requireTenant()]);
+    const result = await db.query(`SELECT * FROM urgency_settings WHERE id = 'default'`);
     if (!result.rows[0]) return { ...DEFAULTS };
     return rowToSettings(result.rows[0]);
 }
 
 export async function saveUrgencySettings(patch: Partial<UrgencySettings>): Promise<UrgencySettings> {
-    const tenantId = requireTenant();
     await ensureUrgencyTables();
     const current = await getUrgencySettings();
     const next: UrgencySettings = {
@@ -107,19 +110,16 @@ export async function saveUrgencySettings(patch: Partial<UrgencySettings>): Prom
         smsOnP1: patch.smsOnP1 ?? current.smsOnP1,
     };
     await db.query(
-        `INSERT INTO urgency_settings
-            (id, ooo_enabled, ooo_message, ooo_until, sms_enabled, sms_phone, sms_on_p1, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-         ON CONFLICT (id) DO UPDATE SET
-            ooo_enabled = EXCLUDED.ooo_enabled,
-            ooo_message = EXCLUDED.ooo_message,
-            ooo_until = EXCLUDED.ooo_until,
-            sms_enabled = EXCLUDED.sms_enabled,
-            sms_phone = EXCLUDED.sms_phone,
-            sms_on_p1 = EXCLUDED.sms_on_p1,
-            updated_at = NOW()`,
+        `UPDATE urgency_settings SET
+            ooo_enabled = $1,
+            ooo_message = $2,
+            ooo_until = $3,
+            sms_enabled = $4,
+            sms_phone = $5,
+            sms_on_p1 = $6,
+            updated_at = NOW()
+         WHERE id = 'default'`,
         [
-            tenantId,
             next.oooEnabled,
             next.oooMessage,
             next.oooUntil ? new Date(next.oooUntil) : null,

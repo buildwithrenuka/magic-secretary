@@ -3,30 +3,26 @@ import { fetchEmails } from '@/lib/gmail-service';
 import { trackUsageEvent } from '@/lib/analytics';
 import { getUrgencySettings, isOooActive, saveUrgencySettings, getAwayModeStatus, isAwayModeToggleOn, patchFromAwayMode } from '@/lib/urgency-settings';
 import { isSmsConfigured } from '@/lib/sms-service';
-import { withTenantSession } from '@/lib/session';
 
-export async function GET(req: NextRequest) {
-    return withTenantSession(req, async () => {
-        try {
-            const settings = await getUrgencySettings();
-            const smsConfigured = isSmsConfigured();
-            return NextResponse.json({
-                settings,
-                smsConfigured,
-                awayMode: isAwayModeToggleOn(settings),
-                awayModeStatus: getAwayModeStatus(settings, smsConfigured),
-            });
-        } catch (err) {
-            const message = err instanceof Error ? err.message : 'Failed to load settings';
-            return NextResponse.json({ error: message }, { status: 500 });
-        }
-    });
+export async function GET() {
+    try {
+        const settings = await getUrgencySettings();
+        const smsConfigured = isSmsConfigured();
+        return NextResponse.json({
+            settings,
+            smsConfigured,
+            awayMode: isAwayModeToggleOn(settings),
+            awayModeStatus: getAwayModeStatus(settings, smsConfigured),
+        });
+    } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to load settings';
+        return NextResponse.json({ error: message }, { status: 500 });
+    }
 }
 
 export async function PATCH(req: NextRequest) {
-    return withTenantSession(req, async () => {
-        try {
-            const body = await req.json();
+    try {
+        const body = await req.json();
         const before = await getUrgencySettings();
 
         let patch: Parameters<typeof saveUrgencySettings>[0] = {
@@ -88,9 +84,8 @@ export async function PATCH(req: NextRequest) {
             awayModeStatus: getAwayModeStatus(settings, smsConfigured),
             urgency,
         });
-        } catch (err) {
-            const message = err instanceof Error ? err.message : 'Failed to save settings';
-            return NextResponse.json({ error: message }, { status: 500 });
-        }
-    });
+    } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to save settings';
+        return NextResponse.json({ error: message }, { status: 500 });
+    }
 }

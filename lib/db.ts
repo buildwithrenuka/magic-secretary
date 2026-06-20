@@ -33,25 +33,6 @@ export function ensureAnalysisTable(): Promise<void> {
     return analysisTableReady;
 }
 
-function rowToAnalysis(row: Record<string, unknown>): EmailAnalysis {
-    return {
-        messageId: row.message_id as string,
-        priority: row.priority as Priority,
-        summaryHinglish: row.summary_hinglish as string,
-        recommendedAction: row.recommended_action as string,
-        draftReply: row.draft_reply as string,
-        calendarSuggestion: row.calendar_title
-            ? {
-                  title: row.calendar_title as string,
-                  attendee: (row.calendar_attendee as string) ?? '',
-                  start: (row.calendar_start as Date | undefined)?.toISOString() ?? '',
-                  end: (row.calendar_end as Date | undefined)?.toISOString() ?? '',
-                  description: (row.calendar_description as string) ?? '',
-              }
-            : null,
-    };
-}
-
 export async function getCachedAnalysis(messageId: string): Promise<EmailAnalysis | null> {
     await ensureAnalysisTable();
     const result = await db.query(
@@ -60,24 +41,23 @@ export async function getCachedAnalysis(messageId: string): Promise<EmailAnalysi
     );
     const row = result.rows[0];
     if (!row) return null;
-    return rowToAnalysis(row);
-}
 
-// Batch variant: one DB round-trip for many message ids instead of N. Critical on the
-// Cloudflare Free plan, where each query counts toward the 50-subrequest-per-invocation
-// limit that was causing the inbox to fail to load.
-export async function getCachedAnalyses(messageIds: string[]): Promise<Map<string, EmailAnalysis>> {
-    const map = new Map<string, EmailAnalysis>();
-    if (!messageIds.length) return map;
-    await ensureAnalysisTable();
-    const result = await db.query(
-        `SELECT * FROM email_analysis WHERE message_id = ANY($1)`,
-        [messageIds],
-    );
-    for (const row of result.rows) {
-        map.set(row.message_id, rowToAnalysis(row));
-    }
-    return map;
+    return {
+        messageId: row.message_id,
+        priority: row.priority as Priority,
+        summaryHinglish: row.summary_hinglish,
+        recommendedAction: row.recommended_action,
+        draftReply: row.draft_reply,
+        calendarSuggestion: row.calendar_title
+            ? {
+                  title: row.calendar_title,
+                  attendee: row.calendar_attendee ?? '',
+                  start: row.calendar_start?.toISOString() ?? '',
+                  end: row.calendar_end?.toISOString() ?? '',
+                  description: row.calendar_description ?? '',
+              }
+            : null,
+    };
 }
 
 export async function saveAnalysis(analysis: EmailAnalysis) {
